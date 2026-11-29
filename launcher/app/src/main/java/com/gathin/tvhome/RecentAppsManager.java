@@ -223,8 +223,13 @@ public class RecentAppsManager {
                 ApplicationInfo appInfo = pm.getApplicationInfo(pkg, 0);
                 CharSequence label = appInfo.loadLabel(pm);
                 Drawable icon = appInfo.loadIcon(pm);
+                ResolveInfo ri = pm.resolveActivity(launchIntent, 0);
+                Drawable banner = (ri != null) ? AppAdapter.loadBanner(context, pm, ri) : null;
+                if (banner == null) {
+                    banner = AppAdapter.generateSolidBanner(context, icon, pkg);
+                }
 
-                result.add(new RecentAppItem(pkg, String.valueOf(label), icon, launchIntent));
+                result.add(new RecentAppItem(pkg, String.valueOf(label), icon, banner, launchIntent));
             } catch (PackageManager.NameNotFoundException ignored) {
             } catch (Exception e) {
                 Log.w(TAG, "Error resolving app: " + pkg, e);

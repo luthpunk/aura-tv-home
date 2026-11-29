@@ -85,7 +85,7 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="40dp"
         android:fontFamily="@font/outfit"
-        android:text="Tekan ▲ pada kartu untuk menutup  •  OK untuk membuka"
+        android:text="▲ Tutup  •  OK Buka"
         android:textColor="#90FFFFFF"
         android:textSize="14sp" />
 

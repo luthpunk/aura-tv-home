@@ -69,27 +69,25 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         LinearLayoutManager layoutManager = new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false);
         rvRecentApps.setLayoutManager(layoutManager);
 
-        // Center-padded horizontal 3D CoverFlow deck (-96dp overlap so angled cards fan out like a book)
+        // Center-padded horizontal 3D Book-Stack CoverFlow deck (-215dp overlap for tight book spines)
         density = getResources().getDisplayMetrics().density;
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int cardW = Math.round(420 * density);
         int sidePad = Math.max(Math.round(64 * density), (screenW - cardW) / 2);
         rvRecentApps.setPadding(sidePad, Math.round(28 * density), sidePad, Math.round(28 * density));
 
-        final int overlapPx = Math.round(96 * density);
-        final int closeAllGapPx = Math.round(24 * density);
+        final int overlapPx = Math.round(215 * density);
+        final int closeAllGapPx = Math.round(18 * density);
 
         rvRecentApps.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
                 int pos = parent.getChildAdapterPosition(view);
-                int total = state.getItemCount();
-                if (pos > 0) {
-                    if (pos == total - 1 && adapter != null && !adapter.isEmpty() && adapter.getItems().get(pos).isCloseAll) {
-                        outRect.left = closeAllGapPx;
-                    } else {
-                        outRect.left = -overlapPx;
-                    }
+                if (pos == 1 && adapter != null && !adapter.isEmpty() && adapter.getItems().get(0).isCloseAll) {
+                    // Clean breathing gap between leftmost "Tutup Semua" (pos 0) and first app card (pos 1)
+                    outRect.left = closeAllGapPx;
+                } else if (pos > 1) {
+                    outRect.left = -overlapPx;
                 } else {
                     outRect.left = 0;
                 }
@@ -165,16 +163,26 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
             tvBottomHint.setVisibility(View.VISIBLE);
             adapter.setItems(apps);
 
-            // Give initial focus to first card and apply 3D CoverFlow fan immediately
-            focusedPosition = 0;
+            // Give initial focus to first app card (index 1, right next to leftmost "Tutup Semua" at index 0)
+            final int initialPos = adapter.getItemCount() > 1 ? 1 : 0;
+            focusedPosition = initialPos;
             rvRecentApps.postDelayed(() -> {
-                applyCoverFlowTransforms(0, false);
-                RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(0);
+                RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(initialPos);
                 if (vh != null) {
+                    int rvCenter = rvRecentApps.getWidth() / 2;
+                    int itemCenter = (vh.itemView.getLeft() + vh.itemView.getRight()) / 2;
+                    int dx = itemCenter - rvCenter;
+                    if (Math.abs(dx) > 2) {
+                        rvRecentApps.scrollBy(dx, 0);
+                    }
+                    applyCoverFlowTransforms(initialPos, false);
                     View focusTarget = vh.itemView.findViewById(R.id.cardContainer);
+                    if (focusTarget == null) focusTarget = vh.itemView.findViewById(R.id.btnCircle);
                     if (focusTarget != null) {
                         focusTarget.requestFocus();
                     }
+                } else {
+                    applyCoverFlowTransforms(initialPos, false);
                 }
             }, 80);
         }
@@ -195,13 +203,13 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
     }
 
     /**
-     * Hardware-accelerated 3D CoverFlow / folded-book effect:
-     * Focused card opens flat (0 deg) in front; cards to its left/right angle inward (+/-24 deg)
-     * with reduced scale, depth, and alpha.
+     * Hardware-accelerated extreme 3D Book-Stack CoverFlow:
+     * Focused card swings open flat (0 deg) in center; unfocused app cards fold steeply (+/-56..64 deg)
+     * and part outward so they look like books lined up side-by-side on a shelf.
      */
     private void applyCoverFlowTransforms(int targetFocusPos, boolean animate) {
         if (rvRecentApps == null) return;
-        float camDist = 6000f * density;
+        float camDist = 4200f * density;
         int childCount = rvRecentApps.getChildCount();
         for (int i = 0; i < childCount; i++) {
             View child = rvRecentApps.getChildAt(i);
@@ -212,26 +220,37 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
             child.setCameraDistance(camDist);
             int delta = pos - targetFocusPos;
             int absDelta = Math.abs(delta);
+            boolean isCloseAll = (pos == 0 && adapter != null && !adapter.isEmpty() && adapter.getItems().get(0).isCloseAll);
 
             float rotY;
             float scale;
             float alpha;
-            float transZ;
+            float transX;
             float transY;
+            float transZ;
 
             if (delta == 0) {
                 rotY = 0f;
-                scale = 1.07f;
+                scale = isCloseAll ? 1.04f : 1.06f;
                 alpha = 1.0f;
-                transZ = 72f * density;
+                transX = 0f;
                 transY = -6f * density;
+                transZ = 90f * density;
+            } else if (isCloseAll) {
+                rotY = 26f;
+                scale = 0.86f;
+                alpha = 0.72f;
+                transX = -30f * density;
+                transY = 2f * density;
+                transZ = 20f * density;
             } else {
-                float angle = Math.min(32f, 23f + (absDelta - 1) * 4f);
+                float angle = Math.min(64f, 56f + (absDelta - 1) * 3f);
                 rotY = delta < 0 ? angle : -angle;
-                scale = Math.max(0.76f, 0.87f - (absDelta - 1) * 0.04f);
-                alpha = Math.max(0.42f, 0.78f - (absDelta - 1) * 0.12f);
-                transZ = Math.max(0f, (30f - absDelta * 8f) * density);
+                scale = Math.max(0.76f, 0.86f - (absDelta - 1) * 0.03f);
+                alpha = Math.max(0.40f, 0.78f - (absDelta - 1) * 0.10f);
+                transX = (delta < 0 ? -88f : 88f) * density;
                 transY = 4f * density;
+                transZ = Math.max(0f, (42f - absDelta * 10f) * density);
             }
 
             if (animate) {
@@ -240,9 +259,10 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                         .scaleX(scale)
                         .scaleY(scale)
                         .alpha(alpha)
+                        .translationX(transX)
                         .translationY(transY)
                         .translationZ(transZ)
-                        .setDuration(200)
+                        .setDuration(210)
                         .setInterpolator(coverFlowInterpolator)
                         .start();
             } else {
@@ -250,6 +270,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                 child.setScaleX(scale);
                 child.setScaleY(scale);
                 child.setAlpha(alpha);
+                child.setTranslationX(transX);
                 child.setTranslationY(transY);
                 child.setTranslationZ(transZ);
             }
@@ -293,7 +314,8 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                         showEmptyState();
                         new Handler(Looper.getMainLooper()).postDelayed(this::finish, 600);
                     } else {
-                        int nextPos = Math.min(position, adapter.getItemCount() - 1);
+                        int minAppPos = adapter.getItemCount() > 1 ? 1 : 0;
+                        int nextPos = Math.max(minAppPos, Math.min(position, adapter.getItemCount() - 1));
                         focusedPosition = nextPos;
                         rvRecentApps.postDelayed(() -> {
                             applyCoverFlowTransforms(nextPos, true);
