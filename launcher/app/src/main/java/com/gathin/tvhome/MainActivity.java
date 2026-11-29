@@ -142,7 +142,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private boolean isHomeLongPressed = false;
     private boolean isBackLongPressed = false;
-    private final Runnable longPressBackRunnable = () -> {
+    private final Runnable longPressBackRunnable = this::onBackLongPressed;
+
+    private void onBackLongPressed() {
         isBackLongPressed = true;
         if (singleBackRunnable != null) {
             handler.removeCallbacks(singleBackRunnable);
@@ -150,7 +152,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         doubleBackPending = false;
         HomeKeyService.openRecentAppsGlobal(MainActivity.this);
-    };
+    }
     private final Runnable longPressHomeRunnable = new Runnable() {
         @Override
         public void run() {
