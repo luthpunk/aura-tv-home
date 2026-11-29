@@ -55,6 +55,120 @@ public final class FootballScheduleManager {
     public static final String LEAGUE_IDN = "idn.1";
     public static final String LEAGUE_UEFA = "uefa";
 
+    public static final String PREFIX_TEAM = "team:";
+    public static final String PREFIX_IDN_TEAM = "idn_team:";
+
+    public static final class LeagueOption {
+        public final String code;
+        public final String label;
+        public final String shortName;
+        public final String badge;
+        public final String liveScoreStage;
+        public final String keywords;
+
+        public LeagueOption(String code, String label, String shortName, String badge, String liveScoreStage, String keywords) {
+            this.code = code;
+            this.label = label;
+            this.shortName = shortName;
+            this.badge = badge;
+            this.liveScoreStage = liveScoreStage;
+            this.keywords = keywords;
+        }
+    }
+
+    public static final class ClubOption {
+        public final String filterCode;
+        public final String name;
+        public final String subtitle;
+
+        public ClubOption(String filterCode, String name, String subtitle) {
+            this.filterCode = filterCode;
+            this.name = name;
+            this.subtitle = subtitle;
+        }
+    }
+
+    public interface ClubSearchCallback {
+        void onResult(List<ClubOption> clubs);
+    }
+
+    public static final LeagueOption[] LEAGUE_CATALOG = {
+            new LeagueOption(LEAGUE_ALL, "🌟 Semua Jadwal Populer (Otomatis)", "Semua Jadwal Populer", "ALL", null, "semua all populer otomatis top"),
+            new LeagueOption("eng.1", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (Inggris)", "Premier League", "EPL", "england/premier-league", "inggris england epl premier league"),
+            new LeagueOption("uefa.champions", "🏆 UEFA Champions League", "Champions League", "UCL", "champions-league/league-stage", "ucl champions league eropa uefa"),
+            new LeagueOption("esp.1", "🇪🇸 La Liga (Spanyol)", "La Liga", "LALIGA", "spain/laliga", "spanyol spain la liga laliga"),
+            new LeagueOption("ita.1", "🇮🇹 Serie A (Italia)", "Serie A", "SERIE A", "italy/serie-a", "italia italy serie a"),
+            new LeagueOption("ger.1", "🇩🇪 Bundesliga (Jerman)", "Bundesliga", "BUNDESLIGA", "germany/bundesliga", "jerman germany bundesliga"),
+            new LeagueOption("fra.1", "🇫🇷 Ligue 1 (Prancis)", "Ligue 1", "LIGUE 1", "france/ligue-1", "prancis france ligue 1"),
+            new LeagueOption("idn.1", "🇮🇩 Liga 1 Indonesia", "Liga 1 Indonesia", "LIGA 1", "indonesia/super-league", "indonesia bri liga 1 super league"),
+            new LeagueOption("uefa.europa", "🟠 UEFA Europa League", "Europa League", "UEL", "europa-league/league-stage", "uel europa league eropa uefa"),
+            new LeagueOption("uefa.europa.conf", "🟢 UEFA Conference League", "Conference League", "UECL", null, "uecl conference league eropa uefa"),
+            new LeagueOption("eng.fa", "🏆 FA Cup (Inggris)", "FA Cup", "FA CUP", null, "inggris england fa cup piala"),
+            new LeagueOption("eng.league_cup", "🏆 Carabao Cup (Inggris)", "Carabao Cup", "EFL CUP", null, "inggris england carabao efl league cup"),
+            new LeagueOption("eng.2", "🏴󠁧󠁢󠁥󠁮󠁧󠁿 EFL Championship (Inggris)", "Championship", "EFL", null, "inggris england championship divisi 2"),
+            new LeagueOption("esp.copa_del_rey", "🏆 Copa del Rey (Spanyol)", "Copa del Rey", "COPA", null, "spanyol spain copa del rey piala"),
+            new LeagueOption("ita.coppa_italia", "🏆 Coppa Italia (Italia)", "Coppa Italia", "COPPA", null, "italia italy coppa italia piala"),
+            new LeagueOption("ger.dfb_pokal", "🏆 DFB-Pokal (Jerman)", "DFB-Pokal", "POKAL", null, "jerman germany dfb pokal piala"),
+            new LeagueOption("ned.1", "🇳🇱 Eredivisie (Belanda)", "Eredivisie", "EREDIVISIE", null, "belanda netherlands eredivisie"),
+            new LeagueOption("por.1", "🇵🇹 Primeira Liga (Portugal)", "Primeira Liga", "LIGA PT", null, "portugal primeira liga"),
+            new LeagueOption("tur.1", "🇹🇷 Süper Lig (Turki)", "Süper Lig", "SUPER LIG", null, "turki turkey super lig"),
+            new LeagueOption("ksa.1", "🇸🇦 Saudi Pro League (Arab Saudi)", "Saudi Pro League", "SPL", null, "arab saudi pro league roshn al nassr al hilal"),
+            new LeagueOption("jpn.1", "🇯🇵 J1 League (Jepang)", "J1 League", "J1", null, "jepang japan j1 league"),
+            new LeagueOption("afc.champions", "🌏 AFC Champions League", "AFC Champions League", "ACL", null, "asia afc champions league acl"),
+            new LeagueOption("usa.1", "🇺🇸 MLS (Amerika Serikat)", "MLS", "MLS", null, "amerika usa mls inter miami"),
+            new LeagueOption("bra.1", "🇧🇷 Brasileirão (Brasil)", "Brasileirão", "BRA", null, "brasil brazil brasileirao serie a"),
+            new LeagueOption("arg.1", "🇦🇷 Liga Profesional (Argentina)", "Liga Argentina", "ARG", null, "argentina liga profesional"),
+            new LeagueOption("mex.1", "🇲🇽 Liga MX (Meksiko)", "Liga MX", "LIGA MX", null, "meksiko mexico liga mx"),
+            new LeagueOption("conmebol.libertadores", "🏆 Copa Libertadores", "Copa Libertadores", "LIBERTADORES", null, "amerika selatan conmebol libertadores"),
+            new LeagueOption(LEAGUE_UEFA, "🇪🇺 UEFA Nations League", "UEFA Nations League", "UEFA", null, "eropa uefa nations league timnas"),
+            new LeagueOption("fifa.world", "🌍 Piala Dunia / Kualifikasi FIFA", "Piala Dunia FIFA", "FIFA", null, "piala dunia world cup kualifikasi fifa timnas"),
+            new LeagueOption("fifa.friendly", "🌐 Uji Coba Internasional (FIFA)", "FIFA Friendly", "FRIENDLY", null, "uji coba friendly internasional timnas fifa")
+    };
+
+    public static final ClubOption[] POPULAR_CLUBS = {
+            new ClubOption("team:86:Real Madrid", "Real Madrid", "La Liga • Spanyol"),
+            new ClubOption("team:83:Barcelona", "Barcelona", "La Liga • Spanyol"),
+            new ClubOption("team:360:Manchester United", "Manchester United", "Premier League • Inggris"),
+            new ClubOption("team:364:Liverpool", "Liverpool", "Premier League • Inggris"),
+            new ClubOption("team:359:Arsenal", "Arsenal", "Premier League • Inggris"),
+            new ClubOption("team:382:Manchester City", "Manchester City", "Premier League • Inggris"),
+            new ClubOption("team:363:Chelsea", "Chelsea", "Premier League • Inggris"),
+            new ClubOption("team:367:Tottenham Hotspur", "Tottenham Hotspur", "Premier League • Inggris"),
+            new ClubOption("team:103:AC Milan", "AC Milan", "Serie A • Italia"),
+            new ClubOption("team:110:Inter Milan", "Inter Milan", "Serie A • Italia"),
+            new ClubOption("team:111:Juventus", "Juventus", "Serie A • Italia"),
+            new ClubOption("team:132:Bayern Munich", "Bayern Munich", "Bundesliga • Jerman"),
+            new ClubOption("team:124:Borussia Dortmund", "Borussia Dortmund", "Bundesliga • Jerman"),
+            new ClubOption("team:160:Paris Saint-Germain", "Paris Saint-Germain", "Ligue 1 • Prancis"),
+            new ClubOption("team:817:Al Nassr", "Al Nassr", "Saudi Pro League • Arab Saudi"),
+            new ClubOption("team:20232:Inter Miami CF", "Inter Miami CF", "MLS • Amerika Serikat"),
+            new ClubOption("team:4895:Timnas Indonesia", "Timnas Indonesia", "Internasional • AFC / FIFA"),
+            new ClubOption("idn_team:Persib", "Persib Bandung", "Liga 1 Indonesia"),
+            new ClubOption("idn_team:Persija", "Persija Jakarta", "Liga 1 Indonesia"),
+            new ClubOption("idn_team:Persebaya", "Persebaya Surabaya", "Liga 1 Indonesia")
+    };
+
+    private static final String[][] IDN_CLUBS = {
+            {"Persib", "Persib Bandung"},
+            {"Persija", "Persija Jakarta"},
+            {"Persebaya", "Persebaya Surabaya"},
+            {"Bali United", "Bali United"},
+            {"Arema", "Arema FC"},
+            {"PSM", "PSM Makassar"},
+            {"Borneo", "Borneo FC"},
+            {"Madura United", "Madura United"},
+            {"Dewa United", "Dewa United"},
+            {"PSIS", "PSIS Semarang"},
+            {"Persik", "Persik Kediri"},
+            {"Persis", "Persis Solo"},
+            {"Malut United", "Malut United"},
+            {"PSS", "PSS Sleman"},
+            {"Barito", "Barito Putera"},
+            {"Semen Padang", "Semen Padang"},
+            {"PSBS", "PSBS Biak"},
+            {"Persita", "Persita Tangerang"}
+    };
+
     private static final String KEY_MODE = "widget_mode";
     private static final String KEY_LEAGUE_FILTER = "league_filter";
     private static final String KEY_CACHE_JSON = "cached_events_json_v3";
@@ -186,15 +300,118 @@ public final class FootballScheduleManager {
         return next;
     }
 
+    public static boolean isClubFilter(String filter) {
+        return filter != null && (filter.startsWith(PREFIX_TEAM) || filter.startsWith(PREFIX_IDN_TEAM));
+    }
+
     public static String getLeagueDisplayName(String leagueCode) {
-        if (LEAGUE_EPL.equals(leagueCode)) return "Premier League";
-        if (LEAGUE_UCL.equals(leagueCode)) return "Champions League";
-        if (LEAGUE_LALIGA.equals(leagueCode)) return "La Liga";
-        if (LEAGUE_SERIEA.equals(leagueCode)) return "Serie A";
-        if (LEAGUE_BUNDESLIGA.equals(leagueCode)) return "Bundesliga";
-        if (LEAGUE_IDN.equals(leagueCode)) return "Liga 1 Indonesia";
-        if (LEAGUE_UEFA.equals(leagueCode)) return "UEFA Nations League";
+        if (leagueCode == null || leagueCode.isEmpty()) return "Semua Jadwal Populer";
+        if (leagueCode.startsWith(PREFIX_TEAM)) {
+            String rest = leagueCode.substring(PREFIX_TEAM.length());
+            int sep = rest.indexOf(':');
+            return sep >= 0 && sep + 1 < rest.length() ? rest.substring(sep + 1) : "Klub Favorit";
+        }
+        if (leagueCode.startsWith(PREFIX_IDN_TEAM)) {
+            String key = leagueCode.substring(PREFIX_IDN_TEAM.length());
+            for (String[] c : IDN_CLUBS) {
+                if (c[0].equalsIgnoreCase(key)) return c[1];
+            }
+            return key;
+        }
+        for (LeagueOption opt : LEAGUE_CATALOG) {
+            if (opt.code.equals(leagueCode)) return opt.shortName;
+        }
         return "Semua Jadwal Populer";
+    }
+
+    public static List<LeagueOption> searchLeagues(String query) {
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        List<LeagueOption> out = new ArrayList<>();
+        for (LeagueOption opt : LEAGUE_CATALOG) {
+            if (q.isEmpty()
+                    || opt.label.toLowerCase(Locale.ROOT).contains(q)
+                    || opt.shortName.toLowerCase(Locale.ROOT).contains(q)
+                    || opt.code.toLowerCase(Locale.ROOT).contains(q)
+                    || opt.keywords.contains(q)) {
+                out.add(opt);
+            }
+        }
+        return out;
+    }
+
+    public static void searchClubsAsync(String query, ClubSearchCallback callback) {
+        if (callback == null) return;
+        final String trimmed = query == null ? "" : query.trim();
+        final Handler main = new Handler(Looper.getMainLooper());
+        if (trimmed.isEmpty()) {
+            List<ClubOption> popular = new ArrayList<>();
+            Collections.addAll(popular, POPULAR_CLUBS);
+            main.post(() -> callback.onResult(popular));
+            return;
+        }
+        new Thread(() -> {
+            List<ClubOption> results = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            String qLower = trimmed.toLowerCase(Locale.ROOT);
+
+            // 1. Local Indonesian Liga 1 clubs match first
+            for (String[] c : IDN_CLUBS) {
+                if (c[0].toLowerCase(Locale.ROOT).contains(qLower) || c[1].toLowerCase(Locale.ROOT).contains(qLower)) {
+                    String code = PREFIX_IDN_TEAM + c[0];
+                    if (seen.add(code)) {
+                        results.add(new ClubOption(code, c[1], "Liga 1 Indonesia"));
+                    }
+                }
+            }
+
+            // 2. ESPN Global Soccer Team Search API (thousands of clubs & national teams)
+            try {
+                String encoded = java.net.URLEncoder.encode(trimmed, "UTF-8");
+                String url = "https://site.web.api.espn.com/apis/common/v3/search?query=" + encoded + "&limit=12&type=team&sport=soccer";
+                String body = httpGetString(url, false);
+                if (body != null) {
+                    JSONObject root = new JSONObject(body);
+                    JSONArray items = root.optJSONArray("items");
+                    if (items != null) {
+                        for (int i = 0; i < items.length(); i++) {
+                            JSONObject obj = items.optJSONObject(i);
+                            if (obj == null) continue;
+                            String id = obj.optString("id", "").trim();
+                            String name = obj.optString("displayName", obj.optString("name", "")).trim();
+                            if (id.isEmpty() || name.isEmpty()) continue;
+                            String slug = obj.optString("defaultLeagueSlug", obj.optString("league", ""));
+                            String sub = resolveSlugLabel(slug);
+                            String code = PREFIX_TEAM + id + ":" + name;
+                            if (seen.add("espn_" + id)) {
+                                results.add(new ClubOption(code, name, sub));
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Club search failed: " + e.getMessage());
+            }
+
+            // 3. Fallback to popular clubs local filter if network returned nothing
+            if (results.isEmpty()) {
+                for (ClubOption c : POPULAR_CLUBS) {
+                    if (c.name.toLowerCase(Locale.ROOT).contains(qLower)
+                            || c.subtitle.toLowerCase(Locale.ROOT).contains(qLower)) {
+                        results.add(c);
+                    }
+                }
+            }
+
+            main.post(() -> callback.onResult(results));
+        }, "football-club-search").start();
+    }
+
+    private static String resolveSlugLabel(String slug) {
+        if (slug == null || slug.isEmpty()) return "Klub Sepak Bola";
+        for (LeagueOption opt : LEAGUE_CATALOG) {
+            if (opt.code.equalsIgnoreCase(slug)) return opt.shortName;
+        }
+        return slug.toUpperCase(Locale.ROOT);
     }
 
     public static void syncForce(Context context, Runnable onUpdated) {
@@ -280,28 +497,52 @@ public final class FootballScheduleManager {
     }
 
     private static List<MatchItem> fetchMatchesForFilter(String filter) {
-        if (LEAGUE_EPL.equals(filter)) {
-            return fetchSingleLeague("eng.1", "england/premier-league", "Premier League", "EPL", 12);
-        } else if (LEAGUE_UCL.equals(filter)) {
-            return fetchSingleLeague("uefa.champions", "champions-league/league-stage", "Champions League", "UCL", 12);
-        } else if (LEAGUE_LALIGA.equals(filter)) {
-            return fetchSingleLeague("esp.1", "spain/laliga", "La Liga", "LALIGA", 12);
-        } else if (LEAGUE_SERIEA.equals(filter)) {
-            return fetchSingleLeague("ita.1", "italy/serie-a", "Serie A", "SERIE A", 12);
-        } else if (LEAGUE_BUNDESLIGA.equals(filter)) {
-            return fetchSingleLeague("ger.1", "germany/bundesliga", "Bundesliga", "BUNDESLIGA", 12);
-        } else if (LEAGUE_IDN.equals(filter)) {
+        if (filter != null && filter.startsWith(PREFIX_TEAM)) {
+            String rest = filter.substring(PREFIX_TEAM.length());
+            int sep = rest.indexOf(':');
+            String teamId = sep >= 0 ? rest.substring(0, sep) : rest;
+            String teamName = (sep >= 0 && sep + 1 < rest.length()) ? rest.substring(sep + 1) : "Klub";
+            return fetchTeamScheduleFromEspn(teamId, teamName, 12);
+        }
+        if (filter != null && filter.startsWith(PREFIX_IDN_TEAM)) {
+            String key = filter.substring(PREFIX_IDN_TEAM.length()).toLowerCase(Locale.ROOT);
+            List<MatchItem> idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 30);
+            if (idn.isEmpty()) {
+                idn = fetchLeagueFromEspn("idn.1", "Liga 1 Indonesia", "LIGA 1", 30);
+            }
+            List<MatchItem> filtered = new ArrayList<>();
+            for (MatchItem m : idn) {
+                if (m.homeTeam.toLowerCase(Locale.ROOT).contains(key)
+                        || m.awayTeam.toLowerCase(Locale.ROOT).contains(key)) {
+                    filtered.add(m);
+                }
+            }
+            return filtered;
+        }
+        if (LEAGUE_IDN.equals(filter)) {
             List<MatchItem> idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 12);
             if (idn.isEmpty()) {
                 idn = fetchLeagueFromEspn("idn.1", "Liga 1 Indonesia", "LIGA 1", 12);
             }
             return idn;
-        } else if (LEAGUE_UEFA.equals(filter)) {
+        }
+        if (LEAGUE_UEFA.equals(filter)) {
             List<MatchItem> uefa = fetchLeagueFromEspn("uefa.nations", "UEFA Nations League", "UEFA", 12);
             if (uefa.isEmpty()) {
                 uefa = fetchUefaNationsLeague(12);
             }
             return uefa;
+        }
+        if (filter != null && !LEAGUE_ALL.equals(filter)) {
+            for (LeagueOption opt : LEAGUE_CATALOG) {
+                if (opt.code.equals(filter)) {
+                    if (opt.liveScoreStage != null) {
+                        return fetchSingleLeague(opt.code, opt.liveScoreStage, opt.shortName, opt.badge, 12);
+                    }
+                    return fetchLeagueFromEspn(opt.code, opt.shortName, opt.badge, 12);
+                }
+            }
+            return fetchLeagueFromEspn(filter, filter.toUpperCase(Locale.ROOT), filter.toUpperCase(Locale.ROOT), 12);
         }
 
         // LEAGUE_ALL: Gather genuine top-flight matches across major leagues
@@ -410,6 +651,49 @@ public final class FootballScheduleManager {
         return result;
     }
 
+    private static List<MatchItem> fetchTeamScheduleFromEspn(String teamId, String teamName, int limit) {
+        List<MatchItem> upcomingAndLive = new ArrayList<>();
+        List<MatchItem> recentFinished = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        try {
+            String url = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/" + teamId + "/schedule";
+            String body = httpGetString(url, false);
+            if (body != null) {
+                parseEspnScoreboardJson(body, teamName, "CLUB", now, upcomingAndLive, recentFinished);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "ESPN team schedule fetch failed for " + teamId + ": " + e.getMessage());
+        }
+        // Sort upcoming nearest-first; sort finished newest-first so latest results appear cleanly
+        Collections.sort(upcomingAndLive, (a, b) -> {
+            if (a.isLive != b.isLive) return a.isLive ? -1 : 1;
+            return Long.compare(a.timestamp, b.timestamp);
+        });
+        Collections.sort(recentFinished, (a, b) -> Long.compare(b.timestamp, a.timestamp));
+
+        List<MatchItem> combined = new ArrayList<>();
+        for (MatchItem m : upcomingAndLive) {
+            combined.add(m);
+            if (combined.size() >= Math.max(1, limit - 3)) break;
+        }
+        int addedFinished = 0;
+        for (MatchItem m : recentFinished) {
+            if (combined.size() >= limit || addedFinished >= 3) break;
+            combined.add(m);
+            addedFinished++;
+        }
+        return combined;
+    }
+
+    private static String extractEspnScore(JSONObject competitor) {
+        if (competitor == null) return "0";
+        Object raw = competitor.opt("score");
+        if (raw instanceof JSONObject) {
+            return ((JSONObject) raw).optString("displayValue", "0");
+        }
+        return competitor.optString("score", "0");
+    }
+
     private static void parseEspnScoreboardJson(String json, String defaultLeagueName, String leagueCode, long now,
                                                 List<MatchItem> upcomingAndLive, List<MatchItem> recentFinished) {
         try {
@@ -434,7 +718,13 @@ public final class FootballScheduleManager {
                     if (d != null) ts = d.getTime();
                 } catch (Exception ignored) {}
 
+                JSONArray comps = ev.optJSONArray("competitions");
+                if (comps == null || comps.length() == 0) continue;
+                JSONObject comp = comps.optJSONObject(0);
+                if (comp == null) continue;
+
                 JSONObject statusObj = ev.optJSONObject("status");
+                if (statusObj == null) statusObj = comp.optJSONObject("status");
                 JSONObject typeObj = statusObj != null ? statusObj.optJSONObject("type") : null;
                 String state = typeObj != null ? typeObj.optString("state", "pre") : "pre";
                 String shortDetail = typeObj != null ? typeObj.optString("shortDetail", "") : "";
@@ -442,10 +732,6 @@ public final class FootballScheduleManager {
                 boolean isLive = "in".equalsIgnoreCase(state);
                 boolean isFinished = "post".equalsIgnoreCase(state);
 
-                JSONArray comps = ev.optJSONArray("competitions");
-                if (comps == null || comps.length() == 0) continue;
-                JSONObject comp = comps.optJSONObject(0);
-                if (comp == null) continue;
                 JSONArray competitors = comp.optJSONArray("competitors");
                 if (competitors == null || competitors.length() < 2) continue;
 
@@ -469,12 +755,22 @@ public final class FootballScheduleManager {
                 String homeShort = hTeam != null ? hTeam.optString("abbreviation", makeShortName(homeName)) : makeShortName(homeName);
                 String awayShort = aTeam != null ? aTeam.optString("abbreviation", makeShortName(awayName)) : makeShortName(awayName);
 
-                String homeScore = homeComp.optString("score", "0");
-                String awayScore = awayComp.optString("score", "0");
+                String homeScore = extractEspnScore(homeComp);
+                String awayScore = extractEspnScore(awayComp);
                 String timeStr = formatTimestampWib(ts);
 
+                // In team schedule mode, show the actual competition name from season.displayName
+                String matchLeagueName = defaultLeagueName;
+                if ("CLUB".equals(leagueCode)) {
+                    JSONObject seasonObj = ev.optJSONObject("season");
+                    String seasonName = seasonObj != null ? seasonObj.optString("displayName", "") : "";
+                    if (!seasonName.isEmpty()) {
+                        matchLeagueName = seasonName.replaceFirst("^\\d{4}(-\\d{2})?\\s+", "");
+                    }
+                }
+
                 MatchItem match = new MatchItem(
-                        id, defaultLeagueName, leagueCode,
+                        id, matchLeagueName, leagueCode,
                         homeName, awayName, homeShort, awayShort,
                         homeScore, awayScore,
                         isLive ? shortDetail : "", isLive, isFinished,

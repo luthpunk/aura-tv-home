@@ -730,7 +730,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 expandFootballCard(!footballCardExpanded);
             });
             footballCardView.setOnLongClickListener(v -> {
-                expandFootballCard(!footballCardExpanded);
+                SoundEffects.playSelect();
+                if (footballCardExpanded) expandFootballCard(false);
+                showFootballLeagueFilterDialog();
                 return true;
             });
             footballCardView.setOnKeyListener((v, keyCode, event) -> {
@@ -4923,6 +4925,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         String activeFilter = FootballScheduleManager.getLeagueFilter(this);
         String leagueName = FootballScheduleManager.getLeagueDisplayName(activeFilter);
 
+        // Action: Pilih Kompetisi / Klub
+        items.add(new ThemedDialogItem(
+                "🏆 Pilih Kompetisi / Klub",
+                "Aktif: " + leagueName,
+                false,
+                null,
+                () -> {
+                    SoundEffects.playSelect();
+                    showFootballLeagueFilterDialog();
+                }
+        ));
+
         // Action: Refresh Jadwal
         items.add(new ThemedDialogItem(
                 "🔄 Segarkan Jadwal Sekarang",
@@ -5037,46 +5051,345 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void showFootballLeagueFilterDialog() {
-        String current = FootballScheduleManager.getLeagueFilter(this);
-        List<ThemedDialogItem> items = new ArrayList<>();
+        final String currentFilter = FootballScheduleManager.getLeagueFilter(this);
+        final String currentName = FootballScheduleManager.getLeagueDisplayName(currentFilter);
+        final boolean isDark = ThemeManager.isDarkGlow(this);
+        final boolean isNeu = ThemeManager.isNeumorphism(this);
+        final boolean[] isClubTab = {FootballScheduleManager.isClubFilter(currentFilter)};
+        final int[] searchSeq = {0};
+        final Runnable[] pendingClubSearch = {null};
 
-        String[][] leagues = {
-                {FootballScheduleManager.LEAGUE_ALL, "🌟 Semua Jadwal Populer (Otomatis)"},
-                {FootballScheduleManager.LEAGUE_EPL, "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (Inggris)"},
-                {FootballScheduleManager.LEAGUE_UCL, "🏆 UEFA Champions League"},
-                {FootballScheduleManager.LEAGUE_LALIGA, "🇪🇸 La Liga (Spanyol)"},
-                {FootballScheduleManager.LEAGUE_SERIEA, "🇮🇹 Serie A (Italia)"},
-                {FootballScheduleManager.LEAGUE_BUNDESLIGA, "🇩🇪 Bundesliga (Jerman)"},
-                {FootballScheduleManager.LEAGUE_IDN, "🇮🇩 Liga 1 Indonesia"},
-                {FootballScheduleManager.LEAGUE_UEFA, "🇪🇺 UEFA Nations League"}
+        final Dialog dialog = new Dialog(this, R.style.Theme_TvHome_GlassDialog);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int padH = Math.round(22 * density);
+        int padV = Math.round(18 * density);
+        card.setPadding(padH, padV, padH, padV);
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setCornerRadius(22 * density);
+        if (isDark) {
+            cardBg.setColor(0xF50B0E16);
+            cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x4400F0FF);
+        } else if (isNeu) {
+            cardBg.setColor(ThemeManager.neu(0xFFCCCCCC));
+            cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), ThemeManager.neu(0x33000000));
+        } else {
+            cardBg.setColor(0xEB101624);
+            cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x40FFFFFF);
+        }
+        card.setBackground(cardBg);
+
+        int textPrimary = isNeu ? ThemeManager.neu(0xFF22272E) : 0xFFFFFFFF;
+        int textSecondary = isNeu ? ThemeManager.neu(0xFF5A626E) : 0xB8FFFFFF;
+        int accentColor = isDark ? 0xFF00E5FF : (isNeu ? ThemeManager.neu(0xFF1D4ED8) : 0xFF38BDF8);
+        Typeface outfit = getResources().getFont(R.font.outfit);
+
+        // Header
+        TextView titleView = new TextView(this);
+        titleView.setText("⚽ Pilih Kompetisi / Klub");
+        titleView.setTextColor(textPrimary);
+        titleView.setTextSize(18f);
+        titleView.setTypeface(outfit);
+        titleView.setFontVariationSettings("'wght' 650");
+        card.addView(titleView);
+
+        TextView subView = new TextView(this);
+        subView.setText("Aktif: " + currentName);
+        subView.setTextColor(textSecondary);
+        subView.setTextSize(12.5f);
+        subView.setTypeface(outfit);
+        subView.setFontVariationSettings("'wght' 500");
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subLp.topMargin = Math.round(2 * density);
+        subLp.bottomMargin = Math.round(12 * density);
+        card.addView(subView, subLp);
+
+        // 2-Tab Bar: Kompetisi | Klub
+        LinearLayout tabRow = new LinearLayout(this);
+        tabRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tabRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tabRowLp.bottomMargin = Math.round(10 * density);
+
+        final TextView tabLeague = new TextView(this);
+        final TextView tabClub = new TextView(this);
+        for (TextView tab : new TextView[]{tabLeague, tabClub}) {
+            tab.setGravity(Gravity.CENTER);
+            tab.setTextSize(13.5f);
+            tab.setTypeface(outfit);
+            tab.setFontVariationSettings("'wght' 600");
+            tab.setPadding(Math.round(12 * density), Math.round(9 * density), Math.round(12 * density), Math.round(9 * density));
+            tab.setFocusable(true);
+            tab.setClickable(true);
+        }
+        tabLeague.setText("🏆 Kompetisi (30)");
+        tabClub.setText("⚽ Klub Favorit");
+
+        LinearLayout.LayoutParams tabLeftLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tabLeftLp.rightMargin = Math.round(8 * density);
+        LinearLayout.LayoutParams tabRightLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tabRow.addView(tabLeague, tabLeftLp);
+        tabRow.addView(tabClub, tabRightLp);
+        card.addView(tabRow, tabRowLp);
+
+        // Search Box
+        final android.widget.EditText searchBox = new android.widget.EditText(this);
+        searchBox.setSingleLine(true);
+        searchBox.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        searchBox.setTextColor(textPrimary);
+        searchBox.setHintTextColor(textSecondary);
+        searchBox.setTextSize(14f);
+        searchBox.setTypeface(outfit);
+        searchBox.setPadding(Math.round(14 * density), Math.round(10 * density), Math.round(14 * density), Math.round(10 * density));
+        GradientDrawable searchBg = new GradientDrawable();
+        searchBg.setCornerRadius(12 * density);
+        searchBg.setColor(isNeu ? ThemeManager.neu(0x18000000) : 0x1EFFFFFF);
+        searchBg.setStroke(Math.max(1, Math.round(1.2f * density)), isNeu ? ThemeManager.neu(0x30000000) : 0x38FFFFFF);
+        searchBox.setBackground(searchBg);
+        searchBox.setOnFocusChangeListener((v, hasFocus) -> {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(12 * density);
+            bg.setColor(isNeu ? ThemeManager.neu(0x22000000) : (hasFocus ? 0x2CFFFFFF : 0x1EFFFFFF));
+            bg.setStroke(Math.max(1, Math.round((hasFocus ? 2f : 1.2f) * density)),
+                    hasFocus ? accentColor : (isNeu ? ThemeManager.neu(0x30000000) : 0x38FFFFFF));
+            v.setBackground(bg);
+        });
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchLp.bottomMargin = Math.round(10 * density);
+        card.addView(searchBox, searchLp);
+
+        // Scrollable Results List
+        final ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        final LinearLayout listBox = new LinearLayout(this);
+        listBox.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(listBox, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(285 * density));
+        card.addView(scroll, scrollLp);
+
+        // Helper: apply tab pill visual state
+        final Runnable styleTabs = () -> {
+            for (int i = 0; i < 2; i++) {
+                TextView t = (i == 0) ? tabLeague : tabClub;
+                boolean active = (i == 0) != isClubTab[0];
+                boolean focused = t.hasFocus();
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(12 * density);
+                if (active) {
+                    bg.setColor(isNeu ? ThemeManager.neu(0xFF2B3036) : 0x38FFFFFF);
+                    bg.setStroke(Math.max(1, Math.round((focused ? 2f : 1.3f) * density)), focused ? accentColor : (isNeu ? ThemeManager.neu(0xFF2B3036) : 0x88FFFFFF));
+                    t.setTextColor(isNeu ? 0xFFFFFFFF : 0xFFFFFFFF);
+                } else {
+                    bg.setColor(isNeu ? ThemeManager.neu(0x14000000) : 0x12FFFFFF);
+                    bg.setStroke(Math.max(1, Math.round((focused ? 2f : 1f) * density)), focused ? accentColor : 0x26FFFFFF);
+                    t.setTextColor(textSecondary);
+                }
+                t.setBackground(bg);
+            }
         };
 
-        for (String[] l : leagues) {
-            String code = l[0];
-            String name = l[1];
-            boolean selected = code.equals(current);
-            items.add(new ThemedDialogItem(
-                    name,
-                    null,
-                    selected,
-                    selected ? "Dipilih" : null,
-                    () -> {
-                        SoundEffects.playSelect();
-                        FootballScheduleManager.setLeagueFilter(this, code);
-                        FootballScheduleManager.syncForce(this, () -> handler.post(this::updateFootballWidget));
-                        applyFootballWidgetMode();
-                        showFootballFixturesDialog();
-                    }
-            ));
-        }
+        // Helper: add a clean selectable row
+        final java.util.function.BiConsumer<String[], Boolean> addChoiceRow = (meta, selected) -> {
+            final String code = meta[0];
+            final String label = meta[1];
+            final String sub = meta[2];
 
-        showThemedListDialog(
-                "🏆 Pilih Liga Sepak Bola",
-                "Pilih liga yang ingin ditampilkan di beranda",
-                items,
-                null,
-                null
-        );
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setFocusable(true);
+            row.setClickable(true);
+            row.setPadding(Math.round(14 * density), Math.round(10 * density), Math.round(14 * density), Math.round(10 * density));
+
+            final GradientDrawable normalBg = new GradientDrawable();
+            normalBg.setCornerRadius(12 * density);
+            normalBg.setColor(selected ? (isNeu ? ThemeManager.neu(0x22000000) : 0x24FFFFFF) : 0x0DFFFFFF);
+            normalBg.setStroke(Math.max(1, Math.round(1f * density)), selected ? accentColor : 0x1AFFFFFF);
+
+            final GradientDrawable focusBg = new GradientDrawable();
+            focusBg.setCornerRadius(12 * density);
+            focusBg.setColor(isNeu ? ThemeManager.neu(0xFF2B3036) : 0x38FFFFFF);
+            focusBg.setStroke(Math.max(2, Math.round(2f * density)), accentColor);
+
+            row.setBackground(normalBg);
+
+            LinearLayout textCol = new LinearLayout(this);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            TextView tvTitle = new TextView(this);
+            tvTitle.setText(label);
+            tvTitle.setTextColor(textPrimary);
+            tvTitle.setTextSize(14f);
+            tvTitle.setTypeface(outfit);
+            tvTitle.setFontVariationSettings("'wght' 550");
+            tvTitle.setMaxLines(1);
+            tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+            textCol.addView(tvTitle);
+
+            TextView tvSub = null;
+            if (sub != null && !sub.isEmpty()) {
+                tvSub = new TextView(this);
+                tvSub.setText(sub);
+                tvSub.setTextColor(textSecondary);
+                tvSub.setTextSize(11.5f);
+                tvSub.setTypeface(outfit);
+                tvSub.setMaxLines(1);
+                tvSub.setEllipsize(TextUtils.TruncateAt.END);
+                textCol.addView(tvSub);
+            }
+            row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            if (selected) {
+                TextView badge = new TextView(this);
+                badge.setText("Dipilih");
+                badge.setTextColor(accentColor);
+                badge.setTextSize(11.5f);
+                badge.setTypeface(outfit);
+                badge.setFontVariationSettings("'wght' 650");
+                row.addView(badge);
+            }
+
+            final TextView finalTvSub = tvSub;
+            row.setOnFocusChangeListener((v, hasFocus) -> {
+                row.setBackground(hasFocus ? focusBg : normalBg);
+                if (isNeu) {
+                    tvTitle.setTextColor(hasFocus ? 0xFFFFFFFF : textPrimary);
+                    if (finalTvSub != null) finalTvSub.setTextColor(hasFocus ? 0xCCFFFFFF : textSecondary);
+                }
+            });
+
+            row.setOnClickListener(v -> {
+                SoundEffects.playSelect();
+                dialog.dismiss();
+                FootballScheduleManager.setLeagueFilter(this, code);
+                FootballScheduleManager.syncForce(this, () -> handler.post(this::updateFootballWidget));
+                applyFootballWidgetMode();
+                TvToast.show(this, "⚽ Jadwal diubah ke: " + FootballScheduleManager.getLeagueDisplayName(code));
+            });
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Math.round(6 * density);
+            listBox.addView(row, lp);
+        };
+
+        // Helper: render list for current tab & query
+        final Runnable renderList = () -> {
+            String q = searchBox.getText() != null ? searchBox.getText().toString().trim() : "";
+            if (pendingClubSearch[0] != null) {
+                handler.removeCallbacks(pendingClubSearch[0]);
+                pendingClubSearch[0] = null;
+            }
+            listBox.removeAllViews();
+
+            if (!isClubTab[0]) {
+                List<FootballScheduleManager.LeagueOption> leagues = FootballScheduleManager.searchLeagues(q);
+                if (leagues.isEmpty()) {
+                    TextView empty = new TextView(this);
+                    empty.setText("Kompetisi tidak ditemukan untuk \"" + q + "\"");
+                    empty.setTextColor(textSecondary);
+                    empty.setTextSize(13f);
+                    empty.setGravity(Gravity.CENTER);
+                    empty.setPadding(0, Math.round(40 * density), 0, Math.round(40 * density));
+                    listBox.addView(empty);
+                } else {
+                    for (FootballScheduleManager.LeagueOption opt : leagues) {
+                        addChoiceRow.accept(new String[]{opt.code, opt.label, null}, opt.code.equals(currentFilter));
+                    }
+                }
+            } else {
+                if (q.isEmpty()) {
+                    for (FootballScheduleManager.ClubOption c : FootballScheduleManager.POPULAR_CLUBS) {
+                        addChoiceRow.accept(new String[]{c.filterCode, "⚽ " + c.name, c.subtitle}, c.filterCode.equals(currentFilter));
+                    }
+                } else {
+                    TextView loading = new TextView(this);
+                    loading.setText("Mencari klub \"" + q + "\"...");
+                    loading.setTextColor(textSecondary);
+                    loading.setTextSize(13f);
+                    loading.setGravity(Gravity.CENTER);
+                    loading.setPadding(0, Math.round(36 * density), 0, Math.round(36 * density));
+                    listBox.addView(loading);
+
+                    final int mySeq = ++searchSeq[0];
+                    Runnable searchTask = () -> FootballScheduleManager.searchClubsAsync(q, clubs -> {
+                        if (mySeq != searchSeq[0] || !dialog.isShowing()) return;
+                        listBox.removeAllViews();
+                        if (clubs == null || clubs.isEmpty()) {
+                            TextView empty = new TextView(this);
+                            empty.setText("Klub \"" + q + "\" tidak ditemukan");
+                            empty.setTextColor(textSecondary);
+                            empty.setTextSize(13f);
+                            empty.setGravity(Gravity.CENTER);
+                            empty.setPadding(0, Math.round(40 * density), 0, Math.round(40 * density));
+                            listBox.addView(empty);
+                        } else {
+                            for (FootballScheduleManager.ClubOption c : clubs) {
+                                addChoiceRow.accept(new String[]{c.filterCode, "⚽ " + c.name, c.subtitle}, c.filterCode.equals(currentFilter));
+                            }
+                        }
+                    });
+                    pendingClubSearch[0] = searchTask;
+                    handler.postDelayed(searchTask, 350L);
+                }
+            }
+            scroll.scrollTo(0, 0);
+        };
+
+        final Runnable updateTabUi = () -> {
+            searchBox.setHint(isClubTab[0]
+                    ? "🔍 Cari klub (mis. Real Madrid, Arsenal, Persib)..."
+                    : "🔍 Cari liga (mis. Inggris, Champions, Saudi)...");
+            styleTabs.run();
+            renderList.run();
+        };
+
+        tabLeague.setOnClickListener(v -> {
+            SoundEffects.playNav();
+            if (isClubTab[0]) {
+                isClubTab[0] = false;
+                searchBox.setText("");
+                updateTabUi.run();
+            }
+        });
+        tabClub.setOnClickListener(v -> {
+            SoundEffects.playNav();
+            if (!isClubTab[0]) {
+                isClubTab[0] = true;
+                searchBox.setText("");
+                updateTabUi.run();
+            }
+        });
+        tabLeague.setOnFocusChangeListener((v, hasFocus) -> styleTabs.run());
+        tabClub.setOnFocusChangeListener((v, hasFocus) -> styleTabs.run());
+
+        searchBox.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                renderList.run();
+            }
+        });
+
+        updateTabUi.run();
+
+        dialog.setContentView(card);
+        android.view.Window win = dialog.getWindow();
+        if (win != null) {
+            int dialogW = Math.min(Math.round(520 * density), root.getWidth() - Math.round(64 * density));
+            win.setLayout(dialogW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            win.setBackgroundDrawableResource(android.R.color.transparent);
+            win.setDimAmount(0.55f);
+        }
+        dialog.show();
+        (isClubTab[0] ? tabClub : tabLeague).requestFocus();
     }
 
     private void showWidgetManagerDialog() {
@@ -5150,10 +5463,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
         ));
 
-        // 4. Pilihan Liga Bola
+        // 4. Pilihan Kompetisi / Klub Bola
         String activeLeague = FootballScheduleManager.getLeagueDisplayName(FootballScheduleManager.getLeagueFilter(this));
         items.add(new ThemedDialogItem(
-                "🏆 Liga : " + activeLeague,
+                "🏆 Kompetisi / Klub : " + activeLeague,
                 null,
                 false,
                 null,

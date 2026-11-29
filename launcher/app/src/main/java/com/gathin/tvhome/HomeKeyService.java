@@ -388,24 +388,11 @@ public class HomeKeyService extends AccessibilityService {
             }
         } catch (Exception ignored) {}
 
-        // 2. Kill background processes
+        // 2. Kill background processes cleanly (no Settings App Info flash, no su superuser toast)
         try {
             ActivityManager actMgr = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             if (actMgr != null) {
                 actMgr.killBackgroundProcesses(pkg);
-            }
-        } catch (Exception ignored) {}
-
-        // 3. Automated force-stop via Accessibility first (no root / no superuser toast)
-        if (instance != null) {
-            instance.queueForceStop(pkg);
-            return;
-        }
-
-        // 4. Fallback only when Accessibility is OFF: try root force-stop silently if available
-        try {
-            if (tryRootForceStop(pkg)) {
-                Log.i(TAG, "Force-stopped via root fallback: " + pkg);
             }
         } catch (Exception ignored) {}
     }
