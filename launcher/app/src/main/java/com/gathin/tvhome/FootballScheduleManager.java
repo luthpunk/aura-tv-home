@@ -17,6 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -32,9 +33,11 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
@@ -191,6 +194,8 @@ public final class FootballScheduleManager {
     private static final LruCache<String, Bitmap> sCrestMemCache = new LruCache<>(64);
     private static final ExecutorService sCrestExecutor = Executors.newFixedThreadPool(2);
     private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
+    private static final Map<String, String> sDohHostIps = new HashMap<>();
+    private static volatile boolean sLiveScoreCdnDirectOnly = false;
 
     // 15-minute cache interval for non-empty results
     private static final long CACHE_TTL_MS = 15 * 60 * 1000L;
@@ -840,35 +845,171 @@ public final class FootballScheduleManager {
                 if (fromDisk != null) return fromDisk;
             }
 
-            HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-            conn.setConnectTimeout(4000);
-            conn.setReadTimeout(5000);
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android TV)");
-            if (conn.getResponseCode() == 200) {
-                try (InputStream is = conn.getInputStream()) {
-                    Bitmap raw = BitmapFactory.decodeStream(is);
-                    if (raw != null) {
-                        int targetSz = 64;
-                        Bitmap scaled;
-                        if (raw.getWidth() > targetSz || raw.getHeight() > targetSz) {
-                            float ratio = Math.min((float) targetSz / raw.getWidth(), (float) targetSz / raw.getHeight());
-                            int nw = Math.max(1, Math.round(raw.getWidth() * ratio));
-                            int nh = Math.max(1, Math.round(raw.getHeight() * ratio));
-                            scaled = Bitmap.createScaledBitmap(raw, nw, nh, true);
-                            if (scaled != raw) raw.recycle();
-                        } else {
-                            scaled = raw;
+            Bitmap raw = null;
+            boolean isLiveScoreCdn = urlStr.contains("livescore.com");
+            if (!isLiveScoreCdn || !sLiveScoreCdnDirectOnly) {
+                HttpURLConnection conn = null;
+                try {
+                    conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                    conn.setConnectTimeout(2500);
+                    conn.setReadTimeout(3500);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android TV)");
+                    if (conn.getResponseCode() == 200) {
+                        try (InputStream is = conn.getInputStream()) {
+                            raw = BitmapFactory.decodeStream(is);
                         }
-                        try (FileOutputStream fos = new FileOutputStream(diskFile)) {
-                            scaled.compress(Bitmap.CompressFormat.PNG, 95, fos);
-                        } catch (Exception ignored) {}
-                        return scaled;
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }
+
+            // Fallback via Direct-IP DoH (8.8.8.8 / 1.1.1.1) + Direct TLS SNI if ISP DNS blocks livescore.com CDN
+            if (raw == null && isLiveScoreCdn) {
+                byte[] bytes = downloadBytesViaDirectTls(urlStr);
+                if (bytes != null && bytes.length > 64) {
+                    raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (raw != null) {
+                        sLiveScoreCdnDirectOnly = true;
                     }
                 }
             }
-            conn.disconnect();
+
+            if (raw != null) {
+                int targetSz = 64;
+                Bitmap scaled;
+                if (raw.getWidth() > targetSz || raw.getHeight() > targetSz) {
+                    float ratio = Math.min((float) targetSz / raw.getWidth(), (float) targetSz / raw.getHeight());
+                    int nw = Math.max(1, Math.round(raw.getWidth() * ratio));
+                    int nh = Math.max(1, Math.round(raw.getHeight() * ratio));
+                    scaled = Bitmap.createScaledBitmap(raw, nw, nh, true);
+                    if (scaled != raw) raw.recycle();
+                } else {
+                    scaled = raw;
+                }
+                try (FileOutputStream fos = new FileOutputStream(diskFile)) {
+                    scaled.compress(Bitmap.CompressFormat.PNG, 95, fos);
+                } catch (Exception ignored) {}
+                return scaled;
+            }
         } catch (Exception ignored) {}
         return null;
+    }
+
+    private static String resolveHostViaDoh(String host) {
+        synchronized (sDohHostIps) {
+            String cached = sDohHostIps.get(host);
+            if (cached != null) return cached;
+        }
+        String[] endpoints = new String[] {
+                "https://8.8.8.8/resolve?name=" + host + "&type=A",
+                "https://1.1.1.1/dns-query?name=" + host + "&type=A",
+                "https://dns.google/resolve?name=" + host + "&type=A"
+        };
+        for (String endpoint : endpoints) {
+            HttpURLConnection dohConn = null;
+            try {
+                URL dohUrl = new URL(endpoint);
+                dohConn = (HttpURLConnection) dohUrl.openConnection();
+                dohConn.setConnectTimeout(2500);
+                dohConn.setReadTimeout(2500);
+                dohConn.setRequestProperty("Accept", "application/dns-json");
+                dohConn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android TV)");
+                if (dohConn.getResponseCode() == 200) {
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(dohConn.getInputStream(), StandardCharsets.UTF_8))) {
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                        JSONObject dnsJson = new JSONObject(sb.toString());
+                        JSONArray answers = dnsJson.optJSONArray("Answer");
+                        if (answers != null) {
+                            for (int i = 0; i < answers.length(); i++) {
+                                JSONObject a = answers.optJSONObject(i);
+                                if (a != null && a.optInt("type") == 1) {
+                                    String ip = a.optString("data", "").trim();
+                                    if (!ip.isEmpty()) {
+                                        synchronized (sDohHostIps) {
+                                            sDohHostIps.put(host, ip);
+                                        }
+                                        return ip;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (dohConn != null) dohConn.disconnect();
+            }
+        }
+        if ("lsm-static-prod.livescore.com".equalsIgnoreCase(host)) {
+            return "34.107.154.30";
+        }
+        return null;
+    }
+
+    private static byte[] downloadBytesViaDirectTls(String urlStr) {
+        Socket rawSocket = null;
+        SSLSocket sslSocket = null;
+        try {
+            URL url = new URL(urlStr);
+            String host = url.getHost();
+            String path = url.getFile();
+            String ip = resolveHostViaDoh(host);
+            if (ip == null) return null;
+
+            rawSocket = new Socket();
+            rawSocket.connect(new InetSocketAddress(ip, 443), 3500);
+            rawSocket.setSoTimeout(4500);
+
+            SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+            sslSocket = (SSLSocket) factory.createSocket(rawSocket, host, 443, true);
+            sslSocket.startHandshake();
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, sslSocket.getSession())) {
+                return null;
+            }
+
+            // Use HTTP/1.0 so server returns raw binary PNG without chunked framing
+            String req = "GET " + path + " HTTP/1.0\r\n"
+                    + "Host: " + host + "\r\n"
+                    + "User-Agent: Mozilla/5.0 (Android TV)\r\n"
+                    + "Connection: close\r\n\r\n";
+            OutputStream os = sslSocket.getOutputStream();
+            os.write(req.getBytes(StandardCharsets.US_ASCII));
+            os.flush();
+
+            InputStream is = sslSocket.getInputStream();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) != -1) {
+                baos.write(buf, 0, n);
+            }
+            byte[] all = baos.toByteArray();
+            // Locate \r\n\r\n header/body boundary
+            int bodyStart = -1;
+            for (int i = 0; i < all.length - 3; i++) {
+                if (all[i] == '\r' && all[i + 1] == '\n' && all[i + 2] == '\r' && all[i + 3] == '\n') {
+                    bodyStart = i + 4;
+                    break;
+                }
+            }
+            if (bodyStart <= 0 || bodyStart >= all.length) return null;
+            String headerStr = new String(all, 0, bodyStart, StandardCharsets.US_ASCII);
+            if (!headerStr.contains(" 200 ")) return null;
+
+            int bodyLen = all.length - bodyStart;
+            byte[] body = new byte[bodyLen];
+            System.arraycopy(all, bodyStart, body, 0, bodyLen);
+            return body;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            try { if (sslSocket != null) sslSocket.close(); } catch (Exception ignored) {}
+            try { if (rawSocket != null) rawSocket.close(); } catch (Exception ignored) {}
+        }
     }
 
     private static String extractEspnScore(JSONObject competitor) {
