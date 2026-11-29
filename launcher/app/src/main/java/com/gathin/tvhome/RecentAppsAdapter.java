@@ -113,7 +113,7 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         public AppViewHolder(@NonNull View itemView) {
             super(itemView);
             tvAppLabel = itemView.findViewById(R.id.tvAppLabel);
-            tvAppLabel.setFontVariationSettings("'wght' 700");
+            tvAppLabel.setFontVariationSettings("'wght' 500");
             cardContainer = itemView.findViewById(R.id.cardContainer);
             ivBanner = itemView.findViewById(R.id.ivBanner);
             focusRim = itemView.findViewById(R.id.focusRim);
@@ -194,7 +194,7 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
             float density = itemView.getResources().getDisplayMetrics().density;
             TextView tvCloseAll = itemView.findViewById(R.id.tvCloseAllText);
-            if (tvCloseAll != null) tvCloseAll.setFontVariationSettings("'wght' 700");
+            if (tvCloseAll != null) tvCloseAll.setFontVariationSettings("'wght' 500");
 
             unfocusedBg = new GradientDrawable();
             unfocusedBg.setShape(GradientDrawable.OVAL);

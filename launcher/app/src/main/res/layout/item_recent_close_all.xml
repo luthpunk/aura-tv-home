@@ -61,8 +61,7 @@
                 android:shadowRadius="5"
                 android:text="Tutup Semua"
                 android:textColor="#FFFFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="14sp" />
         </LinearLayout>
 
     </FrameLayout>

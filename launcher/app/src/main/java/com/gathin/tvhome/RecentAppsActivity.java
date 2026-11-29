@@ -66,10 +66,10 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         tvEmptyRecents = findViewById(R.id.tvEmptyRecents);
         tvBottomHint = findViewById(R.id.tvBottomHint);
         TextView tvTitle = findViewById(R.id.tvRecentAppsTitle);
-        if (tvTitle != null) tvTitle.setFontVariationSettings("'wght' 700");
-        if (tvRamText != null) tvRamText.setFontVariationSettings("'wght' 700");
-        if (tvBottomHint != null) tvBottomHint.setFontVariationSettings("'wght' 650");
-        if (tvEmptyRecents != null) tvEmptyRecents.setFontVariationSettings("'wght' 700");
+        if (tvTitle != null) tvTitle.setFontVariationSettings("'wght' 500");
+        if (tvRamText != null) tvRamText.setFontVariationSettings("'wght' 500");
+        if (tvBottomHint != null) tvBottomHint.setFontVariationSettings("'wght' 500");
+        if (tvEmptyRecents != null) tvEmptyRecents.setFontVariationSettings("'wght' 500");
 
         LinearLayoutManager layoutManager = new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false);
         rvRecentApps.setLayoutManager(layoutManager);
@@ -273,10 +273,12 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                 float angle = Math.min(64f, 56f + (absDelta - 1) * 3f);
                 rotY = delta < 0 ? angle : -angle;
                 scale = Math.max(0.76f, 0.86f - (absDelta - 1) * 0.03f);
-                alpha = Math.max(0.42f, 0.80f - (absDelta - 1) * 0.09f);
-                // Keep right stack close when focused on "Tutup Semua" (pos 0); part smoothly around open banners
-                float partPx = (targetFocusPos == 0) ? 16f : 58f;
-                transX = (delta < 0 ? -partPx : partPx) * density;
+                alpha = Math.max(0.45f, 0.82f - (absDelta - 1) * 0.08f);
+                // Pull farther angled books inward progressively (-52dp per extra step) so cards #2, #3, #4+
+                // stay tightly packed together like books on a shelf instead of drifting apart.
+                float basePart = (targetFocusPos == 0) ? 14f : 56f;
+                float shiftDp = basePart - 52f * (absDelta - 1);
+                transX = (delta < 0 ? -shiftDp : shiftDp) * density;
                 transY = 4f * density;
                 transZ = Math.max(0f, (42f - absDelta * 9f) * density);
             }

@@ -396,21 +396,23 @@ public class HomeKeyService extends AccessibilityService {
             }
         } catch (Exception ignored) {}
 
-        // 3. Rooted STB: silent instant force-stop without flashing App Info
-        if (tryRootForceStop(pkg)) {
-            Log.i(TAG, "Force-stopped via root: " + pkg);
+        // 3. Automated force-stop via Accessibility first (no root / no superuser toast)
+        if (instance != null) {
+            instance.queueForceStop(pkg);
             return;
         }
 
-        // 4. Non-root Smart TV: automated force-stop via accessibility if available
-        if (instance != null) {
-            instance.queueForceStop(pkg);
-        }
+        // 4. Fallback only when Accessibility is OFF: try root force-stop silently if available
+        try {
+            if (tryRootForceStop(pkg)) {
+                Log.i(TAG, "Force-stopped via root fallback: " + pkg);
+            }
+        } catch (Exception ignored) {}
     }
 
     public static void forceStopAll(Context context, List<String> packages) {
         if (packages == null || packages.isEmpty()) return;
-        // Stop media and kill background for all
+        // Fast, clean bulk close: MEDIA_STOP + killBackgroundProcesses (no su toast, no Settings flash loop)
         try {
             AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
@@ -420,24 +422,12 @@ public class HomeKeyService extends AccessibilityService {
             ActivityManager actMgr = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             if (actMgr != null) {
                 for (String pkg : packages) {
-                    actMgr.killBackgroundProcesses(pkg);
+                    if (pkg != null && !pkg.equals(context.getPackageName())) {
+                        actMgr.killBackgroundProcesses(pkg);
+                    }
                 }
             }
         } catch (Exception ignored) {}
-
-        List<String> remaining = new ArrayList<>();
-        for (String pkg : packages) {
-            if (pkg == null || pkg.equals(context.getPackageName()) || pkg.contains("com.android.tv.settings")) continue;
-            if (!tryRootForceStop(pkg)) {
-                remaining.add(pkg);
-            }
-        }
-
-        if (instance != null && !remaining.isEmpty()) {
-            for (String pkg : remaining) {
-                instance.queueForceStop(pkg);
-            }
-        }
     }
 
     private synchronized void queueForceStop(String pkg) {

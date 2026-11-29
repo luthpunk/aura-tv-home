@@ -21,8 +21,7 @@
         android:shadowRadius="6"
         android:text="Recent Apps"
         android:textColor="#FFFFFFFF"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:textSize="26sp" />
 
     <!-- Top Right RAM Status Pill (crisp contrast matching Settings/CandyBox) -->
     <LinearLayout
@@ -47,8 +46,7 @@
             android:shadowRadius="4"
             android:text="RAM 1.8 GB terpakai dari 2.3 GB"
             android:textColor="#FFFFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="15sp" />
 
         <ProgressBar
             android:id="@+id/pbRam"
@@ -75,7 +73,6 @@
         android:text="Tidak ada aplikasi berjalan"
         android:textColor="#E6FFFFFF"
         android:textSize="18sp"
-        android:textStyle="bold"
         android:visibility="gone" />
 
     <!-- Center Carousel with negative overlap item decoration -->
@@ -105,7 +102,6 @@
         android:shadowRadius="5"
         android:text="▲ Tutup  •  OK Buka"
         android:textColor="#E6FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:textSize="15sp" />
 
 </FrameLayout>
