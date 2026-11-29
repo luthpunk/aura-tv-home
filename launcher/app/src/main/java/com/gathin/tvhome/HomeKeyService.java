@@ -6,14 +6,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.media.AudioManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -21,13 +18,10 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Queue;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class HomeKeyService extends AccessibilityService {
@@ -49,102 +43,12 @@ public class HomeKeyService extends AccessibilityService {
     /** Scancodes of remote buttons that should open Settings (config.xml, settings_key_scancodes). */
     private int[] settingsScancodes = new int[0];
 
-    /**
-     * Known stock Android TV / Google TV / OEM launcher packages as fallback for Android 11+
-     * package visibility, supplemented dynamically via PackageManager CATEGORY_HOME query.
-     */
-    private static final Set<String> FALLBACK_STOCK_LAUNCHERS = new HashSet<>(Arrays.asList(
-            "com.google.android.apps.tv.launcherx",
-            "com.google.android.tvlauncher",
-            "com.google.android.leanbacklauncher",
-            "com.mitv.tvhome",
-            "com.xiaomi.mitv.tvhome",
-            "com.mi.tv.launcher",
-            "com.tcl.cyberui",
-            "com.tcl.tv",
-            "com.tcl.home",
-            "com.hisense.vidaa.launcher",
-            "com.hisense.launcher",
-            "com.jamdeo.tv.launcher",
-            "com.sony.dtv.osat.home",
-            "com.sony.dtv.homelauncher",
-            "com.skyworth.launcher",
-            "com.coocaa.os.launcher",
-            "com.tianci.launcher",
-            "com.changhong.launcher",
-            "com.konka.launcher",
-            "com.haier.launcher",
-            "com.sharp.launcher",
-            "com.toshiba.launcher",
-            "com.polytron.launcher",
-            "com.amazon.tv.launcher",
-            "com.android.tv.launcher",
-            "com.android.launcher",
-            "com.android.launcher3",
-            "com.dangbei.tvlauncher",
-            "com.droidlogic.launcher",
-            "com.amlogic.launcher",
-            "com.rockchip.launcher"
-    ));
-
-    /** System / critical packages that must NEVER be overridden. */
-    private static final Set<String> PROTECTED_SYSTEM_PACKAGES = new HashSet<>(Arrays.asList(
-            "android",
-            "com.android.systemui",
-            "com.android.settings",
-            "com.android.tv.settings",
-            "com.xiaomi.mitv.settings",
-            "com.android.packageinstaller",
-            "com.google.android.packageinstaller",
-            "com.android.tv.provision",
-            "com.google.android.tungsten.setupwraith"
-    ));
-
-    private static final long OVERRIDE_COOLDOWN_MS = 1500L;
-    private static final long LOOP_WINDOW_MS = 10_000L;
-    private static final int LOOP_MAX_ATTEMPTS = 3;
-
-    private final Set<String> stockLauncherPackages = new HashSet<>();
-    private long lastStockOverrideTime = 0L;
-    private long overrideWindowStartMs = 0L;
-    private int overrideAttemptsInWindow = 0;
-    private boolean overrideYielded = false;
-
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
         instance = this;
         settingsScancodes = getResources().getIntArray(R.array.settings_key_scancodes);
-        overrideYielded = false;
-        overrideAttemptsInWindow = 0;
-        overrideWindowStartMs = 0L;
-        lastStockOverrideTime = 0L;
-        refreshStockLauncherPackages();
-        Log.i(TAG, "HomeKeyService connected (tracked stock launchers: " + stockLauncherPackages.size() + ")");
-
-        // One-shot cold-boot / service-start check: if the TV just booted onto a stock launcher,
-        // bring Aura TV Home to the front without using BootReceiver or any extra permission.
-        homeHandler.postDelayed(() -> {
-            if (instance != this || overrideYielded || MainActivity.isForeground()) return;
-            if (isProcessingRestart || isProcessingForceStop || !isUserUnlockedSafe()) return;
-
-            String activePkg = null;
-            try {
-                AccessibilityNodeInfo root = getRootInActiveWindow();
-                if (root != null) {
-                    CharSequence p = root.getPackageName();
-                    if (p != null) activePkg = p.toString();
-                    root.recycle();
-                }
-            } catch (Exception ignored) {}
-
-            if (activePkg != null) {
-                maybeOverrideStockLauncher(activePkg, null, "service_connected");
-            } else if (SystemClock.elapsedRealtime() < 90_000L) {
-                // Early cold boot before active window package settles: launch Aura once safely
-                launchAuraHome("cold_boot_connect");
-            }
-        }, 1200L);
+        Log.i(TAG, "HomeKeyService connected");
     }
 
     @Override
@@ -152,101 +56,6 @@ public class HomeKeyService extends AccessibilityService {
         homeHandler.removeCallbacksAndMessages(null);
         if (instance == this) instance = null;
         super.onDestroy();
-    }
-
-    private void refreshStockLauncherPackages() {
-        stockLauncherPackages.clear();
-        stockLauncherPackages.addAll(FALLBACK_STOCK_LAUNCHERS);
-        try {
-            PackageManager pm = getPackageManager();
-            Intent homeIntent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
-            List<ResolveInfo> infos = pm.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY);
-            if (infos != null) {
-                for (ResolveInfo ri : infos) {
-                    if (ri.activityInfo == null || ri.activityInfo.packageName == null) continue;
-                    String pkg = ri.activityInfo.packageName;
-                    if (pkg.equals(getPackageName())) continue;
-                    if (PROTECTED_SYSTEM_PACKAGES.contains(pkg)) continue;
-                    String lower = pkg.toLowerCase(Locale.ROOT);
-                    if (lower.contains("resolver") || lower.contains("fallback") || lower.contains("setup")) continue;
-                    stockLauncherPackages.add(pkg);
-                }
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to query CATEGORY_HOME packages", e);
-        }
-        stockLauncherPackages.remove(getPackageName());
-        stockLauncherPackages.removeAll(PROTECTED_SYSTEM_PACKAGES);
-    }
-
-    private boolean isUserUnlockedSafe() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            try {
-                UserManager um = getSystemService(UserManager.class);
-                if (um != null && !um.isUserUnlocked()) return false;
-            } catch (Exception ignored) {}
-        }
-        return true;
-    }
-
-    private boolean isStockLauncherPackage(String pkg) {
-        if (pkg == null || pkg.isEmpty()) return false;
-        if (pkg.equals(getPackageName())) return false;
-        if (PROTECTED_SYSTEM_PACKAGES.contains(pkg)) return false;
-        return stockLauncherPackages.contains(pkg);
-    }
-
-    private void maybeOverrideStockLauncher(String pkg, String clsName, String source) {
-        if (overrideYielded) return;
-        if (isProcessingRestart || isProcessingForceStop) return;
-        if (MainActivity.isForeground()) return;
-        if (!isUserUnlockedSafe()) return;
-        if (!isStockLauncherPackage(pkg)) return;
-
-        // On Google TV (launcherx), Quick Settings / Dashboard / Reauth also run inside the same
-        // package. Only intercept its main HomeActivity during window state changes.
-        if ("com.google.android.apps.tv.launcherx".equals(pkg)
-                && "window_state".equals(source)
-                && (clsName == null || !clsName.contains("HomeActivity"))) {
-            return;
-        }
-
-        long now = SystemClock.uptimeMillis();
-        if (now - lastStockOverrideTime < OVERRIDE_COOLDOWN_MS) return;
-
-        if (overrideWindowStartMs == 0L || (now - overrideWindowStartMs) > LOOP_WINDOW_MS) {
-            overrideWindowStartMs = now;
-            overrideAttemptsInWindow = 0;
-        }
-        overrideAttemptsInWindow++;
-
-        // Circuit breaker: if TV firmware keeps reclaiming foreground rapidly, yield cleanly
-        // so the TV stays stable on the stock launcher (user can press Home or disable stock via ADB).
-        if (overrideAttemptsInWindow > LOOP_MAX_ATTEMPTS) {
-            overrideYielded = true;
-            Log.w(TAG, "Stock launcher (" + pkg + ") repeatedly reclaimed foreground — yielding auto-override for this session");
-            homeHandler.post(() -> TvToast.show(
-                    HomeKeyService.this,
-                    "Launcher bawaan TV ini melindungi layar utama. Gunakan tombol Home atau nonaktifkan launcher bawaan secara manual.",
-                    true));
-            return;
-        }
-
-        lastStockOverrideTime = now;
-        launchAuraHome(source + ":" + pkg);
-    }
-
-    private void launchAuraHome(String reason) {
-        try {
-            Log.i(TAG, "Overriding stock launcher -> Aura TV Home (" + reason + ")");
-            Intent home = new Intent(this, MainActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                            | Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-            startActivity(home);
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to launch Aura TV Home (" + reason + ")", e);
-        }
     }
 
     public static boolean isAccessibilityActive() {
@@ -587,13 +396,9 @@ public class HomeKeyService extends AccessibilityService {
             if (event != null && event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 CharSequence pkgCs = event.getPackageName();
                 if (pkgCs != null) {
-                    String fgPkg = pkgCs.toString();
-                    RecentAppsManager.recordForegroundApp(this, fgPkg);
-                    CharSequence clsCs = event.getClassName();
-                    maybeOverrideStockLauncher(
-                            fgPkg,
-                            clsCs != null ? clsCs.toString() : null,
-                            "window_state");
+                    try {
+                        RecentAppsManager.recordForegroundApp(this, pkgCs.toString());
+                    } catch (Exception ignored) {}
                 }
             }
             return;
@@ -791,17 +596,27 @@ public class HomeKeyService extends AccessibilityService {
                 isHomeLongPressed = false;
                 return true;
             }
-            // Single Home press: return to Home immediately
+            // Single Home press: return to Home immediately (safe fallback to native Home if launch fails)
             if (RecentAppsActivity.isForeground()) {
                 RecentAppsActivity.dismissFromGlobal();
             } else {
-                Intent home = new Intent(Intent.ACTION_MAIN)
-                        .addCategory(Intent.CATEGORY_HOME)
-                        .setPackage(getPackageName())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                boolean launched = false;
                 try {
+                    Intent home = new Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_HOME)
+                            .setPackage(getPackageName())
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                     startActivity(home);
-                } catch (Exception ignored) {}
+                    launched = true;
+                } catch (Exception e) {
+                    try {
+                        Intent fallback = new Intent(this, MainActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        startActivity(fallback);
+                        launched = true;
+                    } catch (Exception ignored) {}
+                }
+                if (!launched) return false;
             }
             return true;
         }

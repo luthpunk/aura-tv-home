@@ -2,5 +2,4 @@
 • Desain baru Widget Jadwal Bola dengan logo klub & mode sorotan otomatis saat LIVE
 • Pencarian 30+ kompetisi & klub dunia hingga Liga 1 dan Liga 2 Indonesia
 • Warna adaptif Widget Bola & Jadwal Sholat menyesuaikan 4 tema aktif
-• Auto-masuk Aura TV Home saat TV dinyalakan/restart pada Smart TV non-STB
 • Perbaikan tombol Pengaturan (Gear) remote TV, input HDMI/PlayStation, & tampilan laci aplikasi
