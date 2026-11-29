@@ -1,7 +1,6 @@
-• Penambahan Widget Jadwal Sholat & Pengingat Adzan
-• Penambahan Upload Live Wallpaper Video (.mp4) via QR HP
-• Penyempurnaan Tema Neumorphism & Dark Glow
-• Optimasi Performa, RAM & Cold Boot
-• Perbaikan auto-start saat TV dinyalakan dari kondisi mati total (shutdown)
-• Dukungan pemilihan Default Launcher saat sideload APK
-• Perbaikan bug minor & peningkatan responsivitas navigasi remot
+• Fitur Recent Apps 3D (tahan Back di beranda, tombol Recents remote, atau menu Info TV)
+• Desain baru Widget Jadwal Bola dengan logo klub & mode sorotan otomatis saat LIVE
+• Pencarian 30+ kompetisi & klub dunia hingga Liga 1 dan Liga 2 Indonesia
+• Warna adaptif Widget Bola & Jadwal Sholat menyesuaikan 4 tema aktif
+• Auto-masuk Aura TV Home saat TV dinyalakan/restart pada Smart TV non-STB
+• Perbaikan tombol Pengaturan (Gear) remote TV, input HDMI/PlayStation, & tampilan laci aplikasi
