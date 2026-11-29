@@ -69,15 +69,15 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         LinearLayoutManager layoutManager = new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false);
         rvRecentApps.setLayoutManager(layoutManager);
 
-        // Center-padded horizontal 3D Book-Stack CoverFlow deck (-215dp overlap for tight book spines)
+        // Center-padded horizontal 3D Book-Stack CoverFlow deck (320x180dp cards, -170dp tight book overlap)
         density = getResources().getDisplayMetrics().density;
         int screenW = getResources().getDisplayMetrics().widthPixels;
-        int cardW = Math.round(420 * density);
+        int cardW = Math.round(320 * density);
         int sidePad = Math.max(Math.round(64 * density), (screenW - cardW) / 2);
-        rvRecentApps.setPadding(sidePad, Math.round(28 * density), sidePad, Math.round(28 * density));
+        rvRecentApps.setPadding(sidePad, Math.round(24 * density), sidePad, Math.round(24 * density));
 
-        final int overlapPx = Math.round(215 * density);
-        final int closeAllGapPx = Math.round(18 * density);
+        final int overlapPx = Math.round(170 * density);
+        final int closeAllGapPx = Math.round(14 * density);
 
         rvRecentApps.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
@@ -194,22 +194,51 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         applyCoverFlowTransforms(position, true);
         if (itemView != null && rvRecentApps != null && rvRecentApps.getWidth() > 0) {
             int rvCenter = rvRecentApps.getWidth() / 2;
+            // When focused on leftmost "Tutup Semua" (pos 0), keep it slightly left of center
+            // so the fanned book stack fills the right side evenly without huge blank margins.
+            int targetX = (position == 0) ? (rvCenter - Math.round(130 * density)) : rvCenter;
             int itemCenter = (itemView.getLeft() + itemView.getRight()) / 2;
-            int dx = itemCenter - rvCenter;
+            int dx = itemCenter - targetX;
             if (Math.abs(dx) > 4) {
                 rvRecentApps.smoothScrollBy(dx, 0);
             }
         }
     }
 
+    private void focusPosition(int targetPos) {
+        if (adapter == null || adapter.isEmpty()) return;
+        int count = adapter.getItemCount();
+        int clamped = Math.max(0, Math.min(targetPos, count - 1));
+        if (clamped == focusedPosition) return;
+        SoundEffects.playNav();
+        RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(clamped);
+        if (vh != null) {
+            View target = vh.itemView.findViewById(R.id.cardContainer);
+            if (target == null) target = vh.itemView.findViewById(R.id.btnCircle);
+            if (target != null) {
+                target.requestFocus();
+                return;
+            }
+        }
+        rvRecentApps.scrollToPosition(clamped);
+        rvRecentApps.post(() -> {
+            RecyclerView.ViewHolder h = rvRecentApps.findViewHolderForAdapterPosition(clamped);
+            if (h != null) {
+                View target = h.itemView.findViewById(R.id.cardContainer);
+                if (target == null) target = h.itemView.findViewById(R.id.btnCircle);
+                if (target != null) target.requestFocus();
+            }
+        });
+    }
+
     /**
      * Hardware-accelerated extreme 3D Book-Stack CoverFlow:
      * Focused card swings open flat (0 deg) in center; unfocused app cards fold steeply (+/-56..64 deg)
-     * and part outward so they look like books lined up side-by-side on a shelf.
+     * and part cleanly so 4-5 books are visible on both left and right.
      */
     private void applyCoverFlowTransforms(int targetFocusPos, boolean animate) {
         if (rvRecentApps == null) return;
-        float camDist = 4200f * density;
+        float camDist = 3600f * density;
         int childCount = rvRecentApps.getChildCount();
         for (int i = 0; i < childCount; i++) {
             View child = rvRecentApps.getChildAt(i);
@@ -231,26 +260,28 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
 
             if (delta == 0) {
                 rotY = 0f;
-                scale = isCloseAll ? 1.04f : 1.06f;
+                scale = isCloseAll ? 1.04f : 1.08f;
                 alpha = 1.0f;
                 transX = 0f;
-                transY = -6f * density;
+                transY = -5f * density;
                 transZ = 90f * density;
             } else if (isCloseAll) {
-                rotY = 26f;
-                scale = 0.86f;
-                alpha = 0.72f;
-                transX = -30f * density;
+                rotY = 38f;
+                scale = 0.85f;
+                alpha = 0.78f;
+                transX = -22f * density;
                 transY = 2f * density;
-                transZ = 20f * density;
+                transZ = 22f * density;
             } else {
                 float angle = Math.min(64f, 56f + (absDelta - 1) * 3f);
                 rotY = delta < 0 ? angle : -angle;
                 scale = Math.max(0.76f, 0.86f - (absDelta - 1) * 0.03f);
-                alpha = Math.max(0.40f, 0.78f - (absDelta - 1) * 0.10f);
-                transX = (delta < 0 ? -88f : 88f) * density;
+                alpha = Math.max(0.42f, 0.80f - (absDelta - 1) * 0.09f);
+                // Keep right stack close when focused on "Tutup Semua" (pos 0); part smoothly around open banners
+                float partPx = (targetFocusPos == 0) ? 16f : 58f;
+                transX = (delta < 0 ? -partPx : partPx) * density;
                 transY = 4f * density;
-                transZ = Math.max(0f, (42f - absDelta * 10f) * density);
+                transZ = Math.max(0f, (42f - absDelta * 9f) * density);
             }
 
             if (animate) {
@@ -352,6 +383,12 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int code = event.getKeyCode();
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                focusPosition(focusedPosition + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1));
+            }
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_HOME || code == KeyEvent.KEYCODE_ALL_APPS) {
             if (event.getAction() == KeyEvent.ACTION_UP) {
                 long now = SystemClock.uptimeMillis();

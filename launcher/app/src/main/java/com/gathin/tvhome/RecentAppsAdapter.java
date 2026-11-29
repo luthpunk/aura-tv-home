@@ -118,7 +118,7 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             focusRim = itemView.findViewById(R.id.focusRim);
 
             float density = itemView.getResources().getDisplayMetrics().density;
-            final float radiusPx = 22f * density;
+            final float radiusPx = 18f * density;
             cardContainer.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
@@ -184,22 +184,41 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
     static class CloseAllViewHolder extends RecyclerView.ViewHolder {
         private final FrameLayout btnCircle;
+        private final GradientDrawable unfocusedBg;
+        private final GradientDrawable focusedBg;
 
         public CloseAllViewHolder(@NonNull View itemView) {
             super(itemView);
             btnCircle = itemView.findViewById(R.id.btnCircle);
 
+            float density = itemView.getResources().getDisplayMetrics().density;
+            float radiusPx = 18f * density;
+
+            unfocusedBg = new GradientDrawable();
+            unfocusedBg.setColor(0x66161A24);
+            unfocusedBg.setCornerRadius(radiusPx);
+            unfocusedBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x38FFFFFF);
+
+            focusedBg = new GradientDrawable();
+            focusedBg.setColor(0xB82A161C);
+            focusedBg.setCornerRadius(radiusPx);
+            focusedBg.setStroke(Math.max(2, Math.round(2f * density)), 0xE6FFFFFF);
+
+            btnCircle.setBackground(unfocusedBg);
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 btnCircle.setOutlineAmbientShadowColor(0x80000000);
-                btnCircle.setOutlineSpotShadowColor(0xB3000000);
+                btnCircle.setOutlineSpotShadowColor(0xC0000000);
             }
         }
 
         public void bind(OnRecentAppInteractionListener listener) {
+            btnCircle.setBackground(btnCircle.hasFocus() ? focusedBg : unfocusedBg);
             btnCircle.setOnFocusChangeListener((v, hasFocus) -> {
+                btnCircle.setBackground(hasFocus ? focusedBg : unfocusedBg);
                 btnCircle.animate()
-                        .scaleX(hasFocus ? 1.15f : 0.92f)
-                        .scaleY(hasFocus ? 1.15f : 0.92f)
+                        .scaleX(hasFocus ? 1.05f : 0.96f)
+                        .scaleY(hasFocus ? 1.05f : 0.96f)
                         .setDuration(180)
                         .start();
                 if (hasFocus) {

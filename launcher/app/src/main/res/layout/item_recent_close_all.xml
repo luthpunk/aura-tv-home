@@ -8,18 +8,21 @@
     android:clipChildren="false"
     android:clipToPadding="false">
 
-    <!-- Placeholder matching clean app label height + margin -->
+    <!-- Spacer matching clean app label height + margin -->
     <View
         android:layout_width="1dp"
-        android:layout_height="38dp"
+        android:layout_height="34dp"
         android:visibility="invisible" />
 
-    <!-- Container matching banner cardContainer height (236dp) -->
+    <!-- Compact Dark Glass Card matching 180dp banner height -->
     <FrameLayout
-        android:layout_width="160dp"
-        android:layout_height="236dp"
-        android:clipChildren="false"
-        android:clipToPadding="false">
+        android:id="@+id/btnCircle"
+        android:layout_width="180dp"
+        android:layout_height="180dp"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:focusable="true"
+        android:focusableInTouchMode="true">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -28,33 +31,23 @@
             android:gravity="center_horizontal"
             android:orientation="vertical">
 
-            <!-- Round White Button -->
-            <FrameLayout
-                android:id="@+id/btnCircle"
-                android:layout_width="84dp"
-                android:layout_height="84dp"
-                android:background="@drawable/bg_circle_close_all"
-                android:clickable="true"
-                android:elevation="24dp"
-                android:focusable="true"
-                android:focusableInTouchMode="true">
+            <ImageView
+                android:id="@+id/ivTrash"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Tutup Semua"
+                android:src="@drawable/ic_trash" />
 
-                <ImageView
-                    android:id="@+id/ivTrash"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="Close All"
-                    android:src="@drawable/ic_trash" />
-            </FrameLayout>
-
-            <!-- Text Below Button -->
             <TextView
                 android:id="@+id/tvCloseAllText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:fontFamily="@font/outfit"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
                 android:text="Tutup Semua"
                 android:textColor="#FFFFFFFF"
                 android:textSize="14sp"

@@ -13,27 +13,27 @@
         android:id="@+id/tvAppLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="14dp"
+        android:layout_marginBottom="12dp"
         android:ellipsize="end"
         android:fontFamily="@font/outfit"
         android:maxLines="1"
-        android:maxWidth="360dp"
+        android:maxWidth="290dp"
         android:shadowColor="#CC000000"
         android:shadowDx="0"
         android:shadowDy="2"
         android:shadowRadius="6"
         android:textColor="#FFFFFFFF"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
-    <!-- Full 16:9 Banner Card -->
+    <!-- Compact 16:9 Banner Card (320x180dp) so left/right 3D book folds have plenty of room -->
     <FrameLayout
         android:id="@+id/cardContainer"
-        android:layout_width="420dp"
-        android:layout_height="236dp"
+        android:layout_width="320dp"
+        android:layout_height="180dp"
         android:background="#FF141822"
         android:clickable="true"
-        android:elevation="28dp"
+        android:elevation="24dp"
         android:focusable="true"
         android:focusableInTouchMode="true">
 
