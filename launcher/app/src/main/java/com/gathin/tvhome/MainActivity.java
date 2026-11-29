@@ -251,6 +251,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private TextView footballRow1League, footballRow2League;
     private TextView footballRow1Home, footballRow1Time, footballRow1Away;
     private TextView footballRow2Home, footballRow2Time, footballRow2Away;
+    private ImageView footballRow1HomeLogo, footballRow1AwayLogo, footballRow2HomeLogo, footballRow2AwayLogo;
     private ScrollView footballExpandedScroll;
     private LinearLayout footballExpandedList;
     private boolean footballCardExpanded = false;
@@ -714,13 +715,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             footballRow1League = findViewById(R.id.footballRow1League);
             footballRow1 = findViewById(R.id.footballRow1);
             footballRow1Home = findViewById(R.id.footballRow1Home);
+            footballRow1HomeLogo = findViewById(R.id.footballRow1HomeLogo);
             footballRow1Time = findViewById(R.id.footballRow1Time);
+            footballRow1AwayLogo = findViewById(R.id.footballRow1AwayLogo);
             footballRow1Away = findViewById(R.id.footballRow1Away);
             footballDiv1 = findViewById(R.id.footballDiv1);
             footballRow2League = findViewById(R.id.footballRow2League);
             footballRow2 = findViewById(R.id.footballRow2);
             footballRow2Home = findViewById(R.id.footballRow2Home);
+            footballRow2HomeLogo = findViewById(R.id.footballRow2HomeLogo);
             footballRow2Time = findViewById(R.id.footballRow2Time);
+            footballRow2AwayLogo = findViewById(R.id.footballRow2AwayLogo);
             footballRow2Away = findViewById(R.id.footballRow2Away);
 
             footballCardView.setOnClickListener(v -> {
@@ -3916,21 +3921,32 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         int mainTextColor = isNeu ? (isNeuDark ? 0xFFF8FAFC : 0xFF1A202C) : 0xFFFFFFFF;
         int subTextColor = isNeu ? (isNeuDark ? 0xFFE2E8F0 : 0xFF334155) : 0xE6FFFFFF;
-        int goldColor = widgetYellowColor();
+        int accentColor = widgetYellowColor();
         int cutoutColor = isNeu ? (isNeuDark ? 0xFF1E2430 : 0xFFE2E8F0) : (isDark ? 0xFF0A0C12 : 0xFF343B48);
 
         if (prayerNextBadge != null) {
             GradientDrawable badgeBg = new GradientDrawable();
-            badgeBg.setColor(0xFFFFA726);
             badgeBg.setCornerRadius(10f * density);
+            if (isDark) {
+                badgeBg.setColor(0xFF00F0FF);
+                prayerNextBadge.setTextColor(0xFF071018);
+            } else if (isNeu && !isNeuDark) {
+                badgeBg.setColor(0xFF1E3A8A);
+                prayerNextBadge.setTextColor(0xFFFFFFFF);
+            } else if (isNeuDark) {
+                badgeBg.setColor(0xFF93C5FD);
+                prayerNextBadge.setTextColor(0xFF0F172A);
+            } else {
+                badgeBg.setColor(0xE6FFFFFF);
+                prayerNextBadge.setTextColor(0xFF0F172A);
+            }
             prayerNextBadge.setBackground(badgeBg);
-            prayerNextBadge.setTextColor(0xFF111827);
         }
         if (prayerMosqueIcon != null) {
-            prayerMosqueIcon.setThemeColors(mainTextColor, cutoutColor, goldColor);
+            prayerMosqueIcon.setThemeColors(mainTextColor, cutoutColor, accentColor);
         }
         if (prayerClockIcon != null) {
-            prayerClockIcon.setThemeColors(mainTextColor, cutoutColor, goldColor);
+            prayerClockIcon.setThemeColors(mainTextColor, cutoutColor, accentColor);
         }
 
         for (TextView tv : new TextView[]{prayerNextName, prayerNextTime, prayerRemainUnit}) {
@@ -3946,7 +3962,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             else prayerRemainTop.setShadowLayer(2f, 0, 1f, 0x80000000);
         }
         if (prayerRemainValue != null) {
-            prayerRemainValue.setTextColor(goldColor);
+            prayerRemainValue.setTextColor(accentColor);
             if (isNeu) prayerRemainValue.setShadowLayer(0, 0, 0, 0);
             else prayerRemainValue.setShadowLayer(3f, 0, 1f, 0x80000000);
         }
@@ -3954,10 +3970,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         stylePrayerSlotsTheme();
     }
 
+    /** Adaptive 4-theme accent color for Football & Prayer widgets (zero clashing yellow). */
     private int widgetYellowColor() {
-        boolean isNeu = ThemeManager.isNeumorphism(this);
-        boolean isNeuDark = ThemeManager.isNeumorphismDark(this);
-        return (isNeu && !isNeuDark) ? 0xFFD97706 : 0xFFFFA726;
+        if (ThemeManager.isDarkGlow(this)) return 0xFF00F0FF;
+        if (ThemeManager.isNeumorphism(this)) {
+            return ThemeManager.isNeumorphismDark(this) ? 0xFF93C5FD : 0xFF1E3A8A;
+        }
+        return 0xFFFFFFFF;
     }
 
     private void stylePrayerSlotsTheme() {
@@ -3969,7 +3988,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         int mainTextColor = isNeu ? (isNeuDark ? 0xFFF8FAFC : 0xFF1A202C) : 0xFFFFFFFF;
         int subTextColor = isNeu ? (isNeuDark ? 0xFFE2E8F0 : 0xFF334155) : 0xE6FFFFFF;
-        int goldColor = widgetYellowColor();
+        int accentColor = widgetYellowColor();
         int cutoutColor = isNeu ? (isNeuDark ? 0xFF1E2430 : 0xFFE2E8F0) : (isDark ? 0xFF0A0C12 : 0xFF343B48);
 
         int padH = Math.round(2f * density);
@@ -3980,14 +3999,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (slot != null) {
                 if (isActive) {
                     if (isNeu) {
-                        slot.setBackground(new NeumorphicDrawable(slotRadius, density,
-                                NeumorphicDrawable.MODE_EXTRUDED, true).setGoldAccent(isNeuDark));
+                        GradientDrawable activeBg = new GradientDrawable();
+                        activeBg.setCornerRadius(slotRadius);
+                        activeBg.setColor(isNeuDark ? 0x3393C5FD : 0x221E3A8A);
+                        activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), accentColor);
+                        slot.setBackground(activeBg);
+                    } else if (isDark) {
+                        GradientDrawable activeBg = new GradientDrawable(
+                                GradientDrawable.Orientation.TL_BR,
+                                new int[]{0x3800F0FF, 0x1800A8CC});
+                        activeBg.setCornerRadius(slotRadius);
+                        activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), 0xFF00F0FF);
+                        slot.setBackground(activeBg);
                     } else {
                         GradientDrawable activeBg = new GradientDrawable(
                                 GradientDrawable.Orientation.TL_BR,
-                                new int[]{0x59FFA726, 0x3DB45309});
+                                new int[]{0x4DFFFFFF, 0x28FFFFFF});
                         activeBg.setCornerRadius(slotRadius);
-                        activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), 0xFFFFA726);
+                        activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), 0xE6FFFFFF);
                         slot.setBackground(activeBg);
                     }
                 } else if (isDark) {
@@ -4010,7 +4039,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 slot.setPadding(padH, padV, padH, padV);
             }
             if (prayerSlotIcons[i] != null) {
-                prayerSlotIcons[i].setThemeColors(mainTextColor, cutoutColor, goldColor);
+                prayerSlotIcons[i].setThemeColors(mainTextColor, cutoutColor, accentColor);
             }
             if (prayerSlotNames[i] != null) {
                 prayerSlotNames[i].setTextColor(isActive ? mainTextColor : subTextColor);
@@ -4649,6 +4678,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
                 if (footballRow1Home != null) footballRow1Home.setText(m1.homeTeam);
                 if (footballRow1Away != null) footballRow1Away.setText(m1.awayTeam);
+                if (footballRow1HomeLogo != null) {
+                    footballRow1HomeLogo.setVisibility(View.VISIBLE);
+                    FootballScheduleManager.loadTeamCrest(this, m1.homeLogo, m1.homeShort, footballRow1HomeLogo);
+                }
+                if (footballRow1AwayLogo != null) {
+                    footballRow1AwayLogo.setVisibility(View.VISIBLE);
+                    FootballScheduleManager.loadTeamCrest(this, m1.awayLogo, m1.awayShort, footballRow1AwayLogo);
+                }
                 if (footballRow1Time != null) {
                     footballRow1Time.setText(m1.getScoreOrVs());
                     footballRow1Time.setTextColor(m1.isLive ? liveColor : timeColor);
@@ -4660,6 +4697,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
                 if (footballRow1Home != null) footballRow1Home.setText("Memuat");
                 if (footballRow1Away != null) footballRow1Away.setText("Jadwal...");
+                if (footballRow1HomeLogo != null) footballRow1HomeLogo.setVisibility(View.GONE);
+                if (footballRow1AwayLogo != null) footballRow1AwayLogo.setVisibility(View.GONE);
                 if (footballRow1Time != null) {
                     footballRow1Time.setText("•••");
                     footballRow1Time.setTextColor(timeColor);
@@ -4684,6 +4723,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
                 if (footballRow2Home != null) footballRow2Home.setText(m2.homeTeam);
                 if (footballRow2Away != null) footballRow2Away.setText(m2.awayTeam);
+                if (footballRow2HomeLogo != null) {
+                    footballRow2HomeLogo.setVisibility(View.VISIBLE);
+                    FootballScheduleManager.loadTeamCrest(this, m2.homeLogo, m2.homeShort, footballRow2HomeLogo);
+                }
+                if (footballRow2AwayLogo != null) {
+                    footballRow2AwayLogo.setVisibility(View.VISIBLE);
+                    FootballScheduleManager.loadTeamCrest(this, m2.awayLogo, m2.awayShort, footballRow2AwayLogo);
+                }
                 if (footballRow2Time != null) {
                     footballRow2Time.setText(m2.getScoreOrVs());
                     footballRow2Time.setTextColor(m2.isLive ? liveColor : timeColor);
@@ -4696,6 +4743,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
                 if (footballRow2Home != null) footballRow2Home.setText("—");
                 if (footballRow2Away != null) footballRow2Away.setText("—");
+                if (footballRow2HomeLogo != null) footballRow2HomeLogo.setVisibility(View.GONE);
+                if (footballRow2AwayLogo != null) footballRow2AwayLogo.setVisibility(View.GONE);
                 if (footballRow2Time != null) {
                     footballRow2Time.setText("•••");
                     footballRow2Time.setTextColor(timeColor);
@@ -4925,7 +4974,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             lpCap.bottomMargin = Math.round(3 * density);
             slot.addView(leagueCap, lpCap);
 
-            // Full-width teams & score/time row
+            // Pro Model 2 Dual Crest Row: Home | Crest | Pill | Crest | Away
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -4933,7 +4982,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             TextView home = new TextView(this);
             home.setText(m.homeTeam);
             home.setTextColor(teamColor);
-            home.setTextSize(12.5f);
+            home.setTextSize(11.5f);
             home.setTypeface(outfit);
             home.setFontVariationSettings("'wght' 650");
             home.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -4941,17 +4990,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             home.setEllipsize(TextUtils.TruncateAt.END);
             home.setIncludeFontPadding(false);
 
+            int crestPx = Math.round(18 * density);
+            ImageView homeLogoView = new ImageView(this);
+            homeLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FootballScheduleManager.loadTeamCrest(this, m.homeLogo, m.homeShort, homeLogoView);
+
             TextView time = new TextView(this);
             time.setText(m.getScoreOrVs());
             time.setTextColor(m.isLive ? liveColor : timeColor);
-            time.setTextSize(10.5f);
+            time.setTextSize(10f);
             time.setTypeface(outfit, Typeface.BOLD);
             time.setFontVariationSettings("'wght' 700");
             time.setGravity(Gravity.CENTER);
-            time.setMinWidth(Math.round(64 * density));
+            time.setMinWidth(Math.round(56 * density));
             time.setSingleLine(true);
             time.setIncludeFontPadding(false);
-            time.setPadding(Math.round(7 * density), Math.round(2 * density), Math.round(7 * density), Math.round(2 * density));
+            time.setPadding(Math.round(6 * density), Math.round(2 * density), Math.round(6 * density), Math.round(2 * density));
 
             if (isNeu) {
                 time.setBackground(new NeumorphicDrawable(pillRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
@@ -4969,10 +5023,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 time.setBackground(pBg);
             }
 
+            ImageView awayLogoView = new ImageView(this);
+            awayLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FootballScheduleManager.loadTeamCrest(this, m.awayLogo, m.awayShort, awayLogoView);
+
             TextView away = new TextView(this);
             away.setText(m.awayTeam);
             away.setTextColor(teamColor);
-            away.setTextSize(12.5f);
+            away.setTextSize(11.5f);
             away.setTypeface(outfit);
             away.setFontVariationSettings("'wght' 650");
             away.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -4981,12 +5039,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             away.setIncludeFontPadding(false);
 
             LinearLayout.LayoutParams lpHome = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams lpHomeLogo = new LinearLayout.LayoutParams(crestPx, crestPx);
+            lpHomeLogo.setMarginStart(Math.round(5 * density));
             LinearLayout.LayoutParams lpTime = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lpTime.setMargins(Math.round(7 * density), 0, Math.round(7 * density), 0);
+            lpTime.setMargins(Math.round(6 * density), 0, Math.round(6 * density), 0);
+            LinearLayout.LayoutParams lpAwayLogo = new LinearLayout.LayoutParams(crestPx, crestPx);
+            lpAwayLogo.setMarginEnd(Math.round(5 * density));
             LinearLayout.LayoutParams lpAway = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
 
             row.addView(home, lpHome);
+            row.addView(homeLogoView, lpHomeLogo);
             row.addView(time, lpTime);
+            row.addView(awayLogoView, lpAwayLogo);
             row.addView(away, lpAway);
             slot.addView(row, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

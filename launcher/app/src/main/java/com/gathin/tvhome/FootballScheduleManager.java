@@ -2,14 +2,24 @@ package com.gathin.tvhome;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.util.LruCache;
+import android.widget.ImageView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -27,6 +37,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLSocket;
@@ -171,9 +183,14 @@ public final class FootballScheduleManager {
 
     private static final String KEY_MODE = "widget_mode";
     private static final String KEY_LEAGUE_FILTER = "league_filter";
-    private static final String KEY_CACHE_JSON = "cached_events_json_v3";
-    private static final String KEY_CACHE_LEAGUE = "cached_league_v3";
-    private static final String KEY_LAST_UPDATE = "last_update_ts_v3";
+    private static final String KEY_CACHE_JSON = "cached_events_json_v4";
+    private static final String KEY_CACHE_LEAGUE = "cached_league_v4";
+    private static final String KEY_LAST_UPDATE = "last_update_ts_v4";
+
+    // Lightweight 64-slot crest cache + 2-thread loader (zero main-thread I/O)
+    private static final LruCache<String, Bitmap> sCrestMemCache = new LruCache<>(64);
+    private static final ExecutorService sCrestExecutor = Executors.newFixedThreadPool(2);
+    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
 
     // 15-minute cache interval for non-empty results
     private static final long CACHE_TTL_MS = 15 * 60 * 1000L;
@@ -202,13 +219,16 @@ public final class FootballScheduleManager {
         public final boolean isFinished;
         public final String timeStr;
         public final long timestamp;
+        public final String homeLogo;
+        public final String awayLogo;
 
         public MatchItem(String id, String leagueName, String leagueCode,
                          String homeTeam, String awayTeam,
                          String homeShort, String awayShort,
                          String homeScore, String awayScore,
                          String statusDetail, boolean isLive, boolean isFinished,
-                         String timeStr, long timestamp) {
+                         String timeStr, long timestamp,
+                         String homeLogo, String awayLogo) {
             this.id = id;
             this.leagueName = leagueName;
             this.leagueCode = leagueCode;
@@ -223,6 +243,8 @@ public final class FootballScheduleManager {
             this.isFinished = isFinished;
             this.timeStr = timeStr;
             this.timestamp = timestamp;
+            this.homeLogo = homeLogo != null ? homeLogo : "";
+            this.awayLogo = awayLogo != null ? awayLogo : "";
         }
 
         public String getScoreOrVs() {
@@ -504,6 +526,8 @@ public final class FootballScheduleManager {
                         obj.put("isFinished", m.isFinished);
                         obj.put("timeStr", m.timeStr);
                         obj.put("timestamp", m.timestamp);
+                        obj.put("homeLogo", m.homeLogo);
+                        obj.put("awayLogo", m.awayLogo);
                         arr.put(obj);
                     }
 
@@ -719,6 +743,134 @@ public final class FootballScheduleManager {
         return combined;
     }
 
+    private static String extractEspnLogo(JSONObject teamObj) {
+        if (teamObj == null) return "";
+        String direct = teamObj.optString("logo", "").trim();
+        if (!direct.isEmpty()) return direct;
+        JSONArray logos = teamObj.optJSONArray("logos");
+        if (logos != null && logos.length() > 0) {
+            JSONObject first = logos.optJSONObject(0);
+            if (first != null) {
+                return first.optString("href", "").trim();
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Loads a crisp 64px club crest asynchronously with memory + disk caching and a clean
+     * circular monogram fallback so the widget never shows empty/broken placeholders.
+     */
+    public static void loadTeamCrest(Context context, String logoUrl, String teamShort, ImageView target) {
+        if (context == null || target == null) return;
+        String url = logoUrl != null ? logoUrl.trim() : "";
+        String tagKey = !url.isEmpty() ? url : ("mono:" + (teamShort != null ? teamShort : ""));
+        target.setTag(tagKey);
+
+        if (!url.isEmpty()) {
+            Bitmap mem = sCrestMemCache.get(url);
+            if (mem != null && !mem.isRecycled()) {
+                target.setImageBitmap(mem);
+                return;
+            }
+        }
+
+        // Instant clean monogram placeholder while fetching (or when club has no logo URL)
+        target.setImageBitmap(getOrCreateMonogram(teamShort));
+        if (url.isEmpty()) return;
+
+        final Context appCtx = context.getApplicationContext();
+        sCrestExecutor.execute(() -> {
+            Bitmap bmp = loadCrestBitmapBlocking(appCtx, url);
+            if (bmp != null) {
+                sCrestMemCache.put(url, bmp);
+                sMainHandler.post(() -> {
+                    if (tagKey.equals(target.getTag())) {
+                        target.setImageBitmap(bmp);
+                    }
+                });
+            }
+        });
+    }
+
+    private static Bitmap getOrCreateMonogram(String rawShort) {
+        String label = (rawShort != null && !rawShort.trim().isEmpty())
+                ? rawShort.trim().replaceAll("\\s+", "").toUpperCase(Locale.ROOT)
+                : "FC";
+        if (label.length() > 3) label = label.substring(0, 3);
+        String key = "mono_" + label;
+        Bitmap cached = sCrestMemCache.get(key);
+        if (cached != null && !cached.isRecycled()) return cached;
+
+        int sz = 64;
+        Bitmap bmp = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bmp);
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int hash = Math.abs(label.hashCode());
+        int[] palette = {0xFF2563EB, 0xFF0891B2, 0xFF059669, 0xFF4F46E5, 0xFFDC2626, 0xFF7C3AED, 0xFF334155};
+        bg.setColor(palette[hash % palette.length]);
+        cv.drawCircle(sz / 2f, sz / 2f, sz / 2f - 2f, bg);
+
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setStrokeWidth(2.5f);
+        ring.setColor(0x66FFFFFF);
+        cv.drawCircle(sz / 2f, sz / 2f, sz / 2f - 3f, ring);
+
+        Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        txt.setColor(0xFFFFFFFF);
+        txt.setTextAlign(Paint.Align.CENTER);
+        txt.setTypeface(Typeface.DEFAULT_BOLD);
+        txt.setTextSize(label.length() <= 2 ? 24f : 19f);
+        Paint.FontMetrics fm = txt.getFontMetrics();
+        float baseline = (sz / 2f) - (fm.ascent + fm.descent) / 2f;
+        cv.drawText(label, sz / 2f, baseline, txt);
+
+        sCrestMemCache.put(key, bmp);
+        return bmp;
+    }
+
+    private static Bitmap loadCrestBitmapBlocking(Context appCtx, String urlStr) {
+        try {
+            File dir = new File(appCtx.getCacheDir(), "team_crests");
+            if (!dir.exists()) dir.mkdirs();
+            File diskFile = new File(dir, Integer.toHexString(urlStr.hashCode()) + ".png");
+            if (diskFile.exists() && diskFile.length() > 128) {
+                Bitmap fromDisk = BitmapFactory.decodeFile(diskFile.getAbsolutePath());
+                if (fromDisk != null) return fromDisk;
+            }
+
+            HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(5000);
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android TV)");
+            if (conn.getResponseCode() == 200) {
+                try (InputStream is = conn.getInputStream()) {
+                    Bitmap raw = BitmapFactory.decodeStream(is);
+                    if (raw != null) {
+                        int targetSz = 64;
+                        Bitmap scaled;
+                        if (raw.getWidth() > targetSz || raw.getHeight() > targetSz) {
+                            float ratio = Math.min((float) targetSz / raw.getWidth(), (float) targetSz / raw.getHeight());
+                            int nw = Math.max(1, Math.round(raw.getWidth() * ratio));
+                            int nh = Math.max(1, Math.round(raw.getHeight() * ratio));
+                            scaled = Bitmap.createScaledBitmap(raw, nw, nh, true);
+                            if (scaled != raw) raw.recycle();
+                        } else {
+                            scaled = raw;
+                        }
+                        try (FileOutputStream fos = new FileOutputStream(diskFile)) {
+                            scaled.compress(Bitmap.CompressFormat.PNG, 95, fos);
+                        } catch (Exception ignored) {}
+                        return scaled;
+                    }
+                }
+            }
+            conn.disconnect();
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     private static String extractEspnScore(JSONObject competitor) {
         if (competitor == null) return "0";
         Object raw = competitor.opt("score");
@@ -788,6 +940,8 @@ public final class FootballScheduleManager {
                 String awayName = cleanTeamName(rawAway);
                 String homeShort = hTeam != null ? hTeam.optString("abbreviation", makeShortName(homeName)) : makeShortName(homeName);
                 String awayShort = aTeam != null ? aTeam.optString("abbreviation", makeShortName(awayName)) : makeShortName(awayName);
+                String homeLogo = extractEspnLogo(hTeam);
+                String awayLogo = extractEspnLogo(aTeam);
 
                 String homeScore = extractEspnScore(homeComp);
                 String awayScore = extractEspnScore(awayComp);
@@ -808,7 +962,7 @@ public final class FootballScheduleManager {
                         homeName, awayName, homeShort, awayShort,
                         homeScore, awayScore,
                         isLive ? shortDetail : "", isLive, isFinished,
-                        timeStr, ts
+                        timeStr, ts, homeLogo, awayLogo
                 );
 
                 if (isFinished) {
@@ -1122,12 +1276,17 @@ public final class FootballScheduleManager {
         String timeStr = formatFriendlyDate(matchTimestamp, esd);
         String eid = ev.optString("Eid", rawHome + "_" + esd);
 
+        String homeImg = t1Obj.optString("Img", "").trim();
+        String awayImg = t2Obj.optString("Img", "").trim();
+        String homeLogo = !homeImg.isEmpty() ? ("https://lsm-static-prod.livescore.com/medium/" + homeImg) : "";
+        String awayLogo = !awayImg.isEmpty() ? ("https://lsm-static-prod.livescore.com/medium/" + awayImg) : "";
+
         return new MatchItem(
                 eid, leagueName, leagueCode,
                 homeName, awayName, homeShort, awayShort,
                 homeScore, awayScore,
                 statusDetail, isLive, false,
-                timeStr, matchTimestamp
+                timeStr, matchTimestamp, homeLogo, awayLogo
         );
     }
 
@@ -1357,7 +1516,9 @@ public final class FootballScheduleManager {
                         o.optBoolean("isLive"),
                         o.optBoolean("isFinished"),
                         o.optString("timeStr"),
-                        o.optLong("timestamp")
+                        o.optLong("timestamp"),
+                        o.optString("homeLogo", ""),
+                        o.optString("awayLogo", "")
                 ));
             }
             synchronized (MATCH_CACHE_LOCK) {

@@ -1154,33 +1154,49 @@
                                 android:gravity="end|center_vertical"
                                 android:text="Real Madrid"
                                 android:textColor="#FFFFFFFF"
-                                android:textSize="12.5sp"
+                                android:textSize="11.5sp"
                                 android:fontFamily="@font/outfit"
                                 android:fontVariationSettings="'wght' 650"
                                 android:includeFontPadding="false"
                                 android:singleLine="true"
                                 android:ellipsize="end" />
 
+                            <ImageView
+                                android:id="@+id/footballRow1HomeLogo"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginStart="5dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter" />
+
                             <TextView
                                 android:id="@+id/footballRow1Time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:minWidth="64dp"
-                                android:layout_marginStart="7dp"
-                                android:layout_marginEnd="7dp"
-                                android:paddingStart="7dp"
-                                android:paddingEnd="7dp"
+                                android:minWidth="56dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_marginEnd="6dp"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
                                 android:paddingTop="2dp"
                                 android:paddingBottom="2dp"
                                 android:gravity="center"
                                 android:text="03:00"
-                                android:textColor="#FFA726"
-                                android:textSize="10.5sp"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="10sp"
                                 android:fontFamily="@font/outfit"
                                 android:fontVariationSettings="'wght' 700"
                                 android:textStyle="bold"
                                 android:includeFontPadding="false"
                                 android:singleLine="true" />
+
+                            <ImageView
+                                android:id="@+id/footballRow1AwayLogo"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginEnd="5dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter" />
 
                             <TextView
                                 android:id="@+id/footballRow1Away"
@@ -1190,7 +1206,7 @@
                                 android:gravity="start|center_vertical"
                                 android:text="Man City"
                                 android:textColor="#FFFFFFFF"
-                                android:textSize="12.5sp"
+                                android:textSize="11.5sp"
                                 android:fontFamily="@font/outfit"
                                 android:fontVariationSettings="'wght' 650"
                                 android:includeFontPadding="false"
@@ -1246,33 +1262,49 @@
                                 android:gravity="end|center_vertical"
                                 android:text="Real Madrid"
                                 android:textColor="#FFFFFFFF"
-                                android:textSize="12.5sp"
+                                android:textSize="11.5sp"
                                 android:fontFamily="@font/outfit"
                                 android:fontVariationSettings="'wght' 650"
                                 android:includeFontPadding="false"
                                 android:singleLine="true"
                                 android:ellipsize="end" />
 
+                            <ImageView
+                                android:id="@+id/footballRow2HomeLogo"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginStart="5dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter" />
+
                             <TextView
                                 android:id="@+id/footballRow2Time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:minWidth="64dp"
-                                android:layout_marginStart="7dp"
-                                android:layout_marginEnd="7dp"
-                                android:paddingStart="7dp"
-                                android:paddingEnd="7dp"
+                                android:minWidth="56dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_marginEnd="6dp"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
                                 android:paddingTop="2dp"
                                 android:paddingBottom="2dp"
                                 android:gravity="center"
                                 android:text="Min 02:00"
-                                android:textColor="#FFA726"
-                                android:textSize="10.5sp"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="10sp"
                                 android:fontFamily="@font/outfit"
                                 android:fontVariationSettings="'wght' 700"
                                 android:textStyle="bold"
                                 android:includeFontPadding="false"
                                 android:singleLine="true" />
+
+                            <ImageView
+                                android:id="@+id/footballRow2AwayLogo"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginEnd="5dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter" />
 
                             <TextView
                                 android:id="@+id/footballRow2Away"
@@ -1282,7 +1314,7 @@
                                 android:gravity="start|center_vertical"
                                 android:text="Sevilla"
                                 android:textColor="#FFFFFFFF"
-                                android:textSize="12.5sp"
+                                android:textSize="11.5sp"
                                 android:fontFamily="@font/outfit"
                                 android:fontVariationSettings="'wght' 650"
                                 android:includeFontPadding="false"
