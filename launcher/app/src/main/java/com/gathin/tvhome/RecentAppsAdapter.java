@@ -27,6 +27,7 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         void onAppClicked(RecentAppItem item);
         void onAppClosed(RecentAppItem item, int position, View itemView);
         void onCloseAllClicked();
+        void onCardFocused(int position, View itemView);
     }
 
     private final List<RecentAppItem> items = new ArrayList<>();
@@ -179,13 +180,13 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
             cardContainer.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
-                    itemView.setTranslationZ(60f);
-                    v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(160).start();
                     topPill.setBackgroundResource(R.drawable.bg_app_pill_focused);
                     tvAppLabel.setTextColor(0xFF14161D);
+                    int pos = getBindingAdapterPosition();
+                    if (listener != null && pos != RecyclerView.NO_POSITION) {
+                        listener.onCardFocused(pos, itemView);
+                    }
                 } else {
-                    itemView.setTranslationZ(0f);
-                    v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(160).start();
                     topPill.setBackgroundResource(R.drawable.bg_app_pill_unfocused);
                     tvAppLabel.setTextColor(0xFFFFFFFF);
                 }
@@ -228,11 +229,13 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
             btnCircle.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
-                    itemView.setTranslationZ(60f);
-                    btnCircle.animate().scaleX(1.16f).scaleY(1.16f).setDuration(160).start();
+                    btnCircle.animate().scaleX(1.14f).scaleY(1.14f).setDuration(180).start();
+                    int pos = getBindingAdapterPosition();
+                    if (listener != null && pos != RecyclerView.NO_POSITION) {
+                        listener.onCardFocused(pos, itemView);
+                    }
                 } else {
-                    itemView.setTranslationZ(0f);
-                    btnCircle.animate().scaleX(1.0f).scaleY(1.0f).setDuration(160).start();
+                    btnCircle.animate().scaleX(1.0f).scaleY(1.0f).setDuration(180).start();
                 }
             });
 

@@ -695,28 +695,10 @@ public class HomeKeyService extends AccessibilityService {
     }
 
     private boolean isHomeLongPressed = false;
-    private long lastHomeTapUptimeMs = 0L;
-    private static final long DOUBLE_HOME_WINDOW_MS = 320L;
-    private final Runnable singleHomeRunnable = () -> {
-        lastHomeTapUptimeMs = 0L;
-        if (RecentAppsActivity.isForeground()) {
-            RecentAppsActivity.dismissFromGlobal();
-        } else {
-            Intent home = new Intent(Intent.ACTION_MAIN)
-                    .addCategory(Intent.CATEGORY_HOME)
-                    .setPackage(getPackageName())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-            try {
-                startActivity(home);
-            } catch (Exception ignored) {}
-        }
-    };
     private final Runnable longPressHomeRunnable = new Runnable() {
         @Override
         public void run() {
             isHomeLongPressed = true;
-            lastHomeTapUptimeMs = 0L;
-            homeHandler.removeCallbacks(singleHomeRunnable);
             Log.i(TAG, "Hold Home button detected -> Opening Settings Popup globally");
             openSettingsPopupGlobal();
         }
@@ -797,7 +779,14 @@ public class HomeKeyService extends AccessibilityService {
 
         int keyCode = event.getKeyCode();
         if (keyCode == KeyEvent.KEYCODE_APP_SWITCH) {
-            return true; // Live apps disabled per request
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                if (RecentAppsActivity.isForeground()) {
+                    RecentAppsActivity.dismissFromGlobal();
+                } else {
+                    openRecentAppsGlobal(this);
+                }
+            }
+            return true;
         }
 
         if (keyCode != KeyEvent.KEYCODE_ALL_APPS && keyCode != KeyEvent.KEYCODE_HOME) return false;
@@ -825,21 +814,18 @@ public class HomeKeyService extends AccessibilityService {
                 isHomeLongPressed = false;
                 return true;
             }
-            long now = SystemClock.uptimeMillis();
-            if (lastHomeTapUptimeMs > 0L && (now - lastHomeTapUptimeMs) <= DOUBLE_HOME_WINDOW_MS) {
-                // Double-press Home -> open Recent Apps (or Close All if already in Recent Apps)
-                homeHandler.removeCallbacks(singleHomeRunnable);
-                lastHomeTapUptimeMs = 0L;
-                if (RecentAppsActivity.isForeground()) {
-                    RecentAppsActivity.triggerCloseAllFromGlobal();
-                } else {
-                    openRecentAppsGlobal(this);
-                }
-                return true;
+            // Single Home press: return to Home immediately
+            if (RecentAppsActivity.isForeground()) {
+                RecentAppsActivity.dismissFromGlobal();
+            } else {
+                Intent home = new Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_HOME)
+                        .setPackage(getPackageName())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                try {
+                    startActivity(home);
+                } catch (Exception ignored) {}
             }
-            lastHomeTapUptimeMs = now;
-            homeHandler.removeCallbacks(singleHomeRunnable);
-            homeHandler.postDelayed(singleHomeRunnable, DOUBLE_HOME_WINDOW_MS);
             return true;
         }
         return true;

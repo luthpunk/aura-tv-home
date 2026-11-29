@@ -49,6 +49,10 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
     private TextView tvBottomHint;
     private RecentAppsAdapter adapter;
     private long lastHomePressTime = 0;
+    private int focusedPosition = 0;
+    private float density = 1f;
+    private final android.view.animation.DecelerateInterpolator coverFlowInterpolator =
+            new android.view.animation.DecelerateInterpolator(1.6f);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,10 +69,15 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         LinearLayoutManager layoutManager = new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false);
         rvRecentApps.setLayoutManager(layoutManager);
 
-        // Add 3D card deck overlapping decoration (-120dp overlap for CoverFlow stack)
-        float density = getResources().getDisplayMetrics().density;
-        final int overlapPx = Math.round(120 * density);
-        final int closeAllGapPx = Math.round(32 * density);
+        // Center-padded horizontal 3D CoverFlow deck (-96dp overlap so angled cards fan out like a book)
+        density = getResources().getDisplayMetrics().density;
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int cardW = Math.round(420 * density);
+        int sidePad = Math.max(Math.round(64 * density), (screenW - cardW) / 2);
+        rvRecentApps.setPadding(sidePad, Math.round(28 * density), sidePad, Math.round(28 * density));
+
+        final int overlapPx = Math.round(96 * density);
+        final int closeAllGapPx = Math.round(24 * density);
 
         rvRecentApps.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
@@ -84,6 +93,13 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                 } else {
                     outRect.left = 0;
                 }
+            }
+        });
+
+        rvRecentApps.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                applyCoverFlowTransforms(focusedPosition, false);
             }
         });
 
@@ -149,8 +165,10 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
             tvBottomHint.setVisibility(View.VISIBLE);
             adapter.setItems(apps);
 
-            // Give initial focus to first card
+            // Give initial focus to first card and apply 3D CoverFlow fan immediately
+            focusedPosition = 0;
             rvRecentApps.postDelayed(() -> {
+                applyCoverFlowTransforms(0, false);
                 RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(0);
                 if (vh != null) {
                     View focusTarget = vh.itemView.findViewById(R.id.cardContainer);
@@ -158,7 +176,83 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                         focusTarget.requestFocus();
                     }
                 }
-            }, 100);
+            }, 80);
+        }
+    }
+
+    @Override
+    public void onCardFocused(int position, View itemView) {
+        focusedPosition = position;
+        applyCoverFlowTransforms(position, true);
+        if (itemView != null && rvRecentApps != null && rvRecentApps.getWidth() > 0) {
+            int rvCenter = rvRecentApps.getWidth() / 2;
+            int itemCenter = (itemView.getLeft() + itemView.getRight()) / 2;
+            int dx = itemCenter - rvCenter;
+            if (Math.abs(dx) > 4) {
+                rvRecentApps.smoothScrollBy(dx, 0);
+            }
+        }
+    }
+
+    /**
+     * Hardware-accelerated 3D CoverFlow / folded-book effect:
+     * Focused card opens flat (0 deg) in front; cards to its left/right angle inward (+/-24 deg)
+     * with reduced scale, depth, and alpha.
+     */
+    private void applyCoverFlowTransforms(int targetFocusPos, boolean animate) {
+        if (rvRecentApps == null) return;
+        float camDist = 6000f * density;
+        int childCount = rvRecentApps.getChildCount();
+        for (int i = 0; i < childCount; i++) {
+            View child = rvRecentApps.getChildAt(i);
+            if (child == null) continue;
+            int pos = rvRecentApps.getChildAdapterPosition(child);
+            if (pos == RecyclerView.NO_POSITION) continue;
+
+            child.setCameraDistance(camDist);
+            int delta = pos - targetFocusPos;
+            int absDelta = Math.abs(delta);
+
+            float rotY;
+            float scale;
+            float alpha;
+            float transZ;
+            float transY;
+
+            if (delta == 0) {
+                rotY = 0f;
+                scale = 1.07f;
+                alpha = 1.0f;
+                transZ = 72f * density;
+                transY = -6f * density;
+            } else {
+                float angle = Math.min(32f, 23f + (absDelta - 1) * 4f);
+                rotY = delta < 0 ? angle : -angle;
+                scale = Math.max(0.76f, 0.87f - (absDelta - 1) * 0.04f);
+                alpha = Math.max(0.42f, 0.78f - (absDelta - 1) * 0.12f);
+                transZ = Math.max(0f, (30f - absDelta * 8f) * density);
+                transY = 4f * density;
+            }
+
+            if (animate) {
+                child.animate()
+                        .rotationY(rotY)
+                        .scaleX(scale)
+                        .scaleY(scale)
+                        .alpha(alpha)
+                        .translationY(transY)
+                        .translationZ(transZ)
+                        .setDuration(200)
+                        .setInterpolator(coverFlowInterpolator)
+                        .start();
+            } else {
+                child.setRotationY(rotY);
+                child.setScaleX(scale);
+                child.setScaleY(scale);
+                child.setAlpha(alpha);
+                child.setTranslationY(transY);
+                child.setTranslationZ(transZ);
+            }
         }
     }
 
@@ -177,7 +271,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                 startActivity(item.launchIntent);
                 finish();
             } catch (ActivityNotFoundException e) {
-                TvToast.show(this, "Cannot open app");
+                TvToast.show(this, "Tidak dapat membuka aplikasi");
             }
         }
     }
@@ -198,6 +292,18 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                     if (adapter.isEmpty()) {
                         showEmptyState();
                         new Handler(Looper.getMainLooper()).postDelayed(this::finish, 600);
+                    } else {
+                        int nextPos = Math.min(position, adapter.getItemCount() - 1);
+                        focusedPosition = nextPos;
+                        rvRecentApps.postDelayed(() -> {
+                            applyCoverFlowTransforms(nextPos, true);
+                            RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(nextPos);
+                            if (vh != null) {
+                                View target = vh.itemView.findViewById(R.id.cardContainer);
+                                if (target == null) target = vh.itemView.findViewById(R.id.btnCircle);
+                                if (target != null) target.requestFocus();
+                            }
+                        }, 60);
                     }
                 })
                 .start();
@@ -215,7 +321,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                     adapter.clearAll();
                     updateRamStats();
                     showEmptyState();
-                    TvToast.show(this, "RAM cleared! All apps closed");
+                    TvToast.show(this, "RAM dibersihkan! Semua aplikasi ditutup");
                     new Handler(Looper.getMainLooper()).postDelayed(this::finish, 650);
                 })
                 .start();

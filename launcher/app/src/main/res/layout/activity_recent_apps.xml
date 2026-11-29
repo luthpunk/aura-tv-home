@@ -15,7 +15,7 @@
         android:layout_marginStart="64dp"
         android:layout_marginTop="40dp"
         android:fontFamily="@font/outfit"
-        android:text="Recent Apps"
+        android:text="Aplikasi Berjalan"
         android:textColor="#FFFFFFFF"
         android:textSize="28sp"
         android:textStyle="bold" />
@@ -59,7 +59,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:fontFamily="@font/outfit"
-        android:text="No recent apps running"
+        android:text="Tidak ada aplikasi berjalan"
         android:textColor="#88FFFFFF"
         android:textSize="18sp"
         android:visibility="gone" />
@@ -85,7 +85,7 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="40dp"
         android:fontFamily="@font/outfit"
-        android:text="Press ▲ on an app to close it"
+        android:text="Tekan ▲ pada kartu untuk menutup  •  OK untuk membuka"
         android:textColor="#90FFFFFF"
         android:textSize="14sp" />
 

@@ -141,8 +141,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private boolean isHomeLongPressed = false;
-    private long lastHomeTapTimeMs = 0L;
-    private static final long DOUBLE_HOME_WINDOW_MS = 350L;
+    private boolean isBackLongPressed = false;
+    private final Runnable longPressBackRunnable = () -> {
+        isBackLongPressed = true;
+        if (singleBackRunnable != null) {
+            handler.removeCallbacks(singleBackRunnable);
+            singleBackRunnable = null;
+        }
+        doubleBackPending = false;
+        HomeKeyService.openRecentAppsGlobal(MainActivity.this);
+    };
     private final Runnable longPressHomeRunnable = new Runnable() {
         @Override
         public void run() {
@@ -3613,7 +3621,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return true;
         }
         if (code == KeyEvent.KEYCODE_APP_SWITCH) {
-            return true; // Live apps disabled per request
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                HomeKeyService.openRecentAppsGlobal(this);
+            }
+            return true;
         }
         if (code == KeyEvent.KEYCODE_SETTINGS) {
             // Reached only when TV firmware did not intercept KEYCODE_SETTINGS natively
@@ -3644,21 +3655,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 handler.removeCallbacks(longPressHomeRunnable);
                 if (isHomeLongPressed) {
                     isHomeLongPressed = false;
-                    lastHomeTapTimeMs = 0L;
                     return true;
                 }
                 if (screensaverActive) {
                     dismissScreensaver();
-                    lastHomeTapTimeMs = 0L;
                     return true;
                 }
-                long now = android.os.SystemClock.uptimeMillis();
-                if (lastHomeTapTimeMs > 0L && (now - lastHomeTapTimeMs) <= DOUBLE_HOME_WINDOW_MS) {
-                    lastHomeTapTimeMs = 0L;
-                    HomeKeyService.openRecentAppsGlobal(this);
-                    return true;
-                }
-                lastHomeTapTimeMs = now;
                 if (cardPrompt != null) cardPrompt.dismiss();
                 if (openPopup != null) openPopup.dismiss();
                 closeAddAppSheet(false);
@@ -3672,7 +3674,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         if (movingPos < 0) {
             if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE) {
+                boolean canHoldBackForRecents = openMenu == null && openPopup == null
+                        && cardPrompt == null && appDrawerOverlay == null && addAppOverlay == null;
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    if (canHoldBackForRecents) {
+                        if (event.isLongPress() || (event.getFlags() & KeyEvent.FLAG_LONG_PRESS) != 0 || event.getRepeatCount() > 0) {
+                            if (!isBackLongPressed) {
+                                handler.removeCallbacks(longPressBackRunnable);
+                                longPressBackRunnable.run();
+                            }
+                            return true;
+                        }
+                        if (event.getRepeatCount() == 0) {
+                            isBackLongPressed = false;
+                            handler.removeCallbacks(longPressBackRunnable);
+                            handler.postDelayed(longPressBackRunnable, 480);
+                        }
+                    }
+                    return true;
+                }
                 if (event.getAction() == KeyEvent.ACTION_UP) {
+                    handler.removeCallbacks(longPressBackRunnable);
+                    if (isBackLongPressed) {
+                        isBackLongPressed = false;
+                        return true;
+                    }
                     handleBackPress();
                 }
                 return true;
@@ -9394,6 +9420,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         };
         overlay.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        overlay.setClipChildren(false);
+        overlay.setClipToPadding(false);
         overlay.setBackgroundColor(bgColor);
         overlay.setClickable(true);
         overlay.setFocusable(false);
@@ -9419,8 +9447,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setClickable(true);
-        panel.setClipChildren(true);
-        panel.setClipToPadding(true);
+        panel.setClipChildren(false);
+        panel.setClipToPadding(false);
         int padH = Math.round(22 * density);
         int padV = Math.round(16 * density);
         panel.setPadding(padH, padV, padH, padV);
@@ -9479,7 +9507,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         panel.addView(divider, divLp);
 
         final int COLS = 6;
-        int gridPad = Math.round(6 * density);
+        int gridPad = Math.round(10 * density);
         int cellMargin = Math.round(5 * density);
         int innerW = maxW - (padH * 2) - (gridPad * 2);
         int cardW = Math.max(Math.round(80 * density), (innerW / COLS) - (cellMargin * 2));
@@ -9493,7 +9521,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         gridRv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         gridRv.setVerticalScrollBarEnabled(false);
         gridRv.setClipToPadding(false);
-        gridRv.setClipChildren(false);
+        gridRv.setClipChildren(true);
         gridRv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         gridRv.setPadding(gridPad, gridPad, gridPad, gridPad);
         final int[] pendingFocusPos = {-1};
@@ -9832,8 +9860,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setClickable(true);
-        panel.setClipChildren(true);
-        panel.setClipToPadding(true);
+        panel.setClipChildren(false);
+        panel.setClipToPadding(false);
         int padH = Math.round(18 * density);
         int padV = Math.round(16 * density);
         panel.setPadding(padH, padV, padH, padV);
@@ -9895,7 +9923,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setClipChildren(true);
-        scroll.setClipToPadding(true);
+        scroll.setClipToPadding(false);
+        int scrollPad = Math.round(6 * density);
+        scroll.setPadding(scrollPad, scrollPad, scrollPad, scrollPad);
 
         final LinearLayout listContainer = new LinearLayout(this);
         listContainer.setOrientation(LinearLayout.VERTICAL);
