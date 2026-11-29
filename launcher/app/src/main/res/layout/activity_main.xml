@@ -1102,7 +1102,7 @@
                     android:layout_marginBottom="5dp"
                     android:background="#22FFFFFF" />
 
-                <!-- Opsi A: Single Clean Well with 2 Spacious Match Slots (subtle league caption + full-width teams) -->
+                <!-- Opsi A: Single Clean Well with 2 Spacious Match Slots (or Auto Live Spotlight when LIVE) -->
                 <LinearLayout
                     android:id="@+id/footballRowsContainer"
                     android:layout_width="match_parent"
@@ -1114,6 +1114,120 @@
                     android:paddingBottom="4dp"
                     android:orientation="vertical"
                     android:gravity="center">
+
+                    <!-- Auto Hero Live Spotlight (shown automatically when top match is LIVE) -->
+                    <LinearLayout
+                        android:id="@+id/footballLiveSpotlight"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/footballLiveCaption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="6dp"
+                            android:text="● LIVE  •  LIGA 1 INDONESIA"
+                            android:textColor="#B8FFFFFF"
+                            android:textSize="9sp"
+                            android:fontFamily="@font/outfit"
+                            android:fontVariationSettings="'wght' 700"
+                            android:letterSpacing="0.06"
+                            android:textAllCaps="true"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <ImageView
+                                    android:id="@+id/footballLiveHomeLogo"
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:contentDescription="@null"
+                                    android:scaleType="fitCenter" />
+
+                                <TextView
+                                    android:id="@+id/footballLiveHome"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:text="Persipura Jayapura"
+                                    android:textColor="#FFFFFFFF"
+                                    android:textSize="11sp"
+                                    android:fontFamily="@font/outfit"
+                                    android:fontVariationSettings="'wght' 650"
+                                    android:includeFontPadding="false"
+                                    android:singleLine="true"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/footballLiveScore"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="74dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_marginEnd="6dp"
+                                android:paddingStart="11dp"
+                                android:paddingEnd="11dp"
+                                android:paddingTop="4dp"
+                                android:paddingBottom="4dp"
+                                android:gravity="center"
+                                android:text="0 - 0"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="22sp"
+                                android:fontFamily="@font/outfit"
+                                android:fontVariationSettings="'wght' 800"
+                                android:textStyle="bold"
+                                android:includeFontPadding="false"
+                                android:singleLine="true" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <ImageView
+                                    android:id="@+id/footballLiveAwayLogo"
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:contentDescription="@null"
+                                    android:scaleType="fitCenter" />
+
+                                <TextView
+                                    android:id="@+id/footballLiveAway"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:text="PSBS Biak"
+                                    android:textColor="#FFFFFFFF"
+                                    android:textSize="11sp"
+                                    android:fontFamily="@font/outfit"
+                                    android:fontVariationSettings="'wght' 650"
+                                    android:includeFontPadding="false"
+                                    android:singleLine="true"
+                                    android:ellipsize="end" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <!-- Match Slot 1 -->
                     <LinearLayout
