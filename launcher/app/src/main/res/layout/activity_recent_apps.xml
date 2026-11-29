@@ -15,12 +15,16 @@
         android:layout_marginStart="64dp"
         android:layout_marginTop="40dp"
         android:fontFamily="@font/outfit"
-        android:text="Aplikasi Berjalan"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="6"
+        android:text="Recent Apps"
         android:textColor="#FFFFFFFF"
-        android:textSize="28sp"
+        android:textSize="26sp"
         android:textStyle="bold" />
 
-    <!-- Top Right RAM Status Pill -->
+    <!-- Top Right RAM Status Pill (crisp contrast matching Settings/CandyBox) -->
     <LinearLayout
         android:id="@+id/ramPill"
         android:layout_width="wrap_content"
@@ -37,15 +41,20 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/outfit"
-            android:text="RAM 1.8 GB used of 2.3 GB"
-            android:textColor="#FFE2E8F0"
-            android:textSize="14sp" />
+            android:shadowColor="#E6000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="RAM 1.8 GB terpakai dari 2.3 GB"
+            android:textColor="#FFFFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <ProgressBar
             android:id="@+id/pbRam"
             style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="85dp"
-            android:layout_height="7dp"
+            android:layout_width="90dp"
+            android:layout_height="8dp"
             android:layout_marginStart="14dp"
             android:max="100"
             android:progress="78"
@@ -59,9 +68,14 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:fontFamily="@font/outfit"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
         android:text="Tidak ada aplikasi berjalan"
-        android:textColor="#88FFFFFF"
+        android:textColor="#E6FFFFFF"
         android:textSize="18sp"
+        android:textStyle="bold"
         android:visibility="gone" />
 
     <!-- Center Carousel with negative overlap item decoration -->
@@ -85,8 +99,13 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="40dp"
         android:fontFamily="@font/outfit"
+        android:shadowColor="#E6000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5"
         android:text="▲ Tutup  •  OK Buka"
-        android:textColor="#90FFFFFF"
-        android:textSize="14sp" />
+        android:textColor="#E6FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
 </FrameLayout>

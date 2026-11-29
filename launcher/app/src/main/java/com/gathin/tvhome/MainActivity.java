@@ -5813,7 +5813,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (ic != null) ic.setAlpha(1.0f);
         }
 
-        addInputRow(rows, null, R.drawable.ic_home_settings, "Aplikasi Berjalan (Recent Apps)", -1, () -> {
+        addInputRow(rows, null, R.drawable.ic_recent_apps, "Buka Recent Apps", -1, () -> {
             SoundEffects.playSelect();
             closeMenuAndFocusApp();
             HomeKeyService.openRecentAppsGlobal(MainActivity.this);
@@ -8397,11 +8397,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (am != null) {
                     String myPkg = getPackageName();
 
-                    // 1. Target khusus aplikasi yang tercatat di Recent Apps (force-stop via root bila tersedia + killBackground)
+                    // 1. Target khusus aplikasi yang tercatat di Recent Apps (tanpa su agar tidak muncul toast superuser)
                     for (String recentPkg : RecentAppsManager.getTrackedRecentPackages(this)) {
                         if (recentPkg == null || recentPkg.equals(myPkg)) continue;
                         am.killBackgroundProcesses(recentPkg);
-                        HomeKeyService.tryRootForceStop(recentPkg);
                     }
 
                     // 2. Target semua aplikasi pihak ketiga yang terpasang (+ YouTube TV)

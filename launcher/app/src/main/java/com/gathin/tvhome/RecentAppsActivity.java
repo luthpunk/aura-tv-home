@@ -65,6 +65,11 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         rvRecentApps = findViewById(R.id.rvRecentApps);
         tvEmptyRecents = findViewById(R.id.tvEmptyRecents);
         tvBottomHint = findViewById(R.id.tvBottomHint);
+        TextView tvTitle = findViewById(R.id.tvRecentAppsTitle);
+        if (tvTitle != null) tvTitle.setFontVariationSettings("'wght' 700");
+        if (tvRamText != null) tvRamText.setFontVariationSettings("'wght' 700");
+        if (tvBottomHint != null) tvBottomHint.setFontVariationSettings("'wght' 650");
+        if (tvEmptyRecents != null) tvEmptyRecents.setFontVariationSettings("'wght' 700");
 
         LinearLayoutManager layoutManager = new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false);
         rvRecentApps.setLayoutManager(layoutManager);
@@ -163,28 +168,20 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
             tvBottomHint.setVisibility(View.VISIBLE);
             adapter.setItems(apps);
 
-            // Give initial focus to first app card (index 1, right next to leftmost "Tutup Semua" at index 0)
-            final int initialPos = adapter.getItemCount() > 1 ? 1 : 0;
-            focusedPosition = initialPos;
-            rvRecentApps.postDelayed(() -> {
-                RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(initialPos);
+            // Start focus directly on leftmost "Tutup Semua" (index 0) so there is zero jump on open
+            focusedPosition = 0;
+            rvRecentApps.scrollToPosition(0);
+            rvRecentApps.post(() -> {
+                applyCoverFlowTransforms(0, false);
+                RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(0);
                 if (vh != null) {
-                    int rvCenter = rvRecentApps.getWidth() / 2;
-                    int itemCenter = (vh.itemView.getLeft() + vh.itemView.getRight()) / 2;
-                    int dx = itemCenter - rvCenter;
-                    if (Math.abs(dx) > 2) {
-                        rvRecentApps.scrollBy(dx, 0);
-                    }
-                    applyCoverFlowTransforms(initialPos, false);
-                    View focusTarget = vh.itemView.findViewById(R.id.cardContainer);
-                    if (focusTarget == null) focusTarget = vh.itemView.findViewById(R.id.btnCircle);
+                    View focusTarget = vh.itemView.findViewById(R.id.btnCircle);
+                    if (focusTarget == null) focusTarget = vh.itemView.findViewById(R.id.cardContainer);
                     if (focusTarget != null) {
                         focusTarget.requestFocus();
                     }
-                } else {
-                    applyCoverFlowTransforms(initialPos, false);
                 }
-            }, 80);
+            });
         }
     }
 

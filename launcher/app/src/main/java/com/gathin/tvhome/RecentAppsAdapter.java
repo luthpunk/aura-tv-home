@@ -113,6 +113,7 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         public AppViewHolder(@NonNull View itemView) {
             super(itemView);
             tvAppLabel = itemView.findViewById(R.id.tvAppLabel);
+            tvAppLabel.setFontVariationSettings("'wght' 700");
             cardContainer = itemView.findViewById(R.id.cardContainer);
             ivBanner = itemView.findViewById(R.id.ivBanner);
             focusRim = itemView.findViewById(R.id.focusRim);
@@ -192,17 +193,18 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             btnCircle = itemView.findViewById(R.id.btnCircle);
 
             float density = itemView.getResources().getDisplayMetrics().density;
-            float radiusPx = 18f * density;
+            TextView tvCloseAll = itemView.findViewById(R.id.tvCloseAllText);
+            if (tvCloseAll != null) tvCloseAll.setFontVariationSettings("'wght' 700");
 
             unfocusedBg = new GradientDrawable();
-            unfocusedBg.setColor(0x66161A24);
-            unfocusedBg.setCornerRadius(radiusPx);
-            unfocusedBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x38FFFFFF);
+            unfocusedBg.setShape(GradientDrawable.OVAL);
+            unfocusedBg.setColor(0x99121622);
+            unfocusedBg.setStroke(Math.max(1, Math.round(1.5f * density)), 0x55FFFFFF);
 
             focusedBg = new GradientDrawable();
-            focusedBg.setColor(0xB82A161C);
-            focusedBg.setCornerRadius(radiusPx);
-            focusedBg.setStroke(Math.max(2, Math.round(2f * density)), 0xE6FFFFFF);
+            focusedBg.setShape(GradientDrawable.OVAL);
+            focusedBg.setColor(0xD9381820);
+            focusedBg.setStroke(Math.max(2, Math.round(2.5f * density)), 0xFFFFFFFF);
 
             btnCircle.setBackground(unfocusedBg);
 
