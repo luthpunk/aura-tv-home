@@ -506,15 +506,16 @@ public final class FootballScheduleManager {
         }
         if (filter != null && filter.startsWith(PREFIX_IDN_TEAM)) {
             String key = filter.substring(PREFIX_IDN_TEAM.length()).toLowerCase(Locale.ROOT);
-            List<MatchItem> idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 30);
+            List<MatchItem> idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 200);
             if (idn.isEmpty()) {
-                idn = fetchLeagueFromEspn("idn.1", "Liga 1 Indonesia", "LIGA 1", 30);
+                idn = fetchLeagueFromEspn("idn.1", "Liga 1 Indonesia", "LIGA 1", 200);
             }
             List<MatchItem> filtered = new ArrayList<>();
             for (MatchItem m : idn) {
                 if (m.homeTeam.toLowerCase(Locale.ROOT).contains(key)
                         || m.awayTeam.toLowerCase(Locale.ROOT).contains(key)) {
                     filtered.add(m);
+                    if (filtered.size() >= 12) break;
                 }
             }
             return filtered;

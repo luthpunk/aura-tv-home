@@ -107,6 +107,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         });
 
         adapter = new RecentAppsAdapter(this);
+        rvRecentApps.setItemAnimator(null);
         rvRecentApps.setAdapter(adapter);
 
         updateRamStats();
@@ -330,24 +331,33 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
     @Override
     public void onAppClosed(RecentAppItem item, int position, View itemView) {
         SoundEffects.playSelect();
+        final String pkg = item.packageName;
         itemView.animate()
-                .translationY(-380f)
+                .translationY(-440f * density)
+                .scaleX(0.88f)
+                .scaleY(0.88f)
                 .alpha(0f)
-                .setDuration(220)
+                .setDuration(240)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.6f))
                 .withEndAction(() -> {
                     itemView.setTranslationY(0f);
+                    itemView.setScaleX(1f);
+                    itemView.setScaleY(1f);
                     itemView.setAlpha(1f);
-                    RecentAppsManager.killApp(this, item.packageName);
+                    // Kill on background thread so UI removal & 3D reflow stays 60fps
+                    new Thread(() -> {
+                        RecentAppsManager.killApp(getApplicationContext(), pkg);
+                        runOnUiThread(this::updateRamStats);
+                    }, "recent-kill-single").start();
                     adapter.removeItem(position);
-                    updateRamStats();
                     if (adapter.isEmpty()) {
                         showEmptyState();
-                        new Handler(Looper.getMainLooper()).postDelayed(this::finish, 600);
+                        new Handler(Looper.getMainLooper()).postDelayed(this::finish, 550);
                     } else {
                         int minAppPos = adapter.getItemCount() > 1 ? 1 : 0;
                         int nextPos = Math.max(minAppPos, Math.min(position, adapter.getItemCount() - 1));
                         focusedPosition = nextPos;
-                        rvRecentApps.postDelayed(() -> {
+                        rvRecentApps.post(() -> {
                             applyCoverFlowTransforms(nextPos, true);
                             RecyclerView.ViewHolder vh = rvRecentApps.findViewHolderForAdapterPosition(nextPos);
                             if (vh != null) {
@@ -355,7 +365,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
                                 if (target == null) target = vh.itemView.findViewById(R.id.btnCircle);
                                 if (target != null) target.requestFocus();
                             }
-                        }, 60);
+                        });
                     }
                 })
                 .start();

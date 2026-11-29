@@ -244,10 +244,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final TextView[] prayerSlotTimes = new TextView[6];
     private int lastPrayerActiveIndex = -1;
     private View footballPillMinimalView;
+    private View footballHeroBox;
     private View footballRowsContainer;
     private TextView footballLeagueTitle, footballStatusBadge;
     private View footballHeaderDiv;
-    private View footballRow1, footballDiv1, footballRow2, footballDiv2, footballRow3;
+    private View footballRow1, footballRow2, footballDiv2, footballRow3;
+    private TextView footballRow1League, footballRow2League, footballRow3League;
     private TextView footballRow1Home, footballRow1Time, footballRow1Away;
     private TextView footballRow2Home, footballRow2Time, footballRow2Away;
     private TextView footballRow3Home, footballRow3Time, footballRow3Away;
@@ -705,22 +707,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Football Schedule Widget Views (Right side)
         footballCardView = findViewById(R.id.footballCardView);
         if (footballCardView != null) {
+            footballHeroBox = findViewById(R.id.footballHeroBox);
             footballRowsContainer = findViewById(R.id.footballRowsContainer);
             footballExpandedScroll = findViewById(R.id.footballExpandedScroll);
             footballExpandedList = findViewById(R.id.footballExpandedList);
             footballLeagueTitle = findViewById(R.id.footballLeagueTitle);
             footballStatusBadge = findViewById(R.id.footballStatusBadge);
             footballHeaderDiv = findViewById(R.id.footballHeaderDiv);
+            footballRow1League = findViewById(R.id.footballRow1League);
             footballRow1 = findViewById(R.id.footballRow1);
             footballRow1Home = findViewById(R.id.footballRow1Home);
             footballRow1Time = findViewById(R.id.footballRow1Time);
             footballRow1Away = findViewById(R.id.footballRow1Away);
-            footballDiv1 = findViewById(R.id.footballDiv1);
+            footballRow2League = findViewById(R.id.footballRow2League);
             footballRow2 = findViewById(R.id.footballRow2);
             footballRow2Home = findViewById(R.id.footballRow2Home);
             footballRow2Time = findViewById(R.id.footballRow2Time);
             footballRow2Away = findViewById(R.id.footballRow2Away);
             footballDiv2 = findViewById(R.id.footballDiv2);
+            footballRow3League = findViewById(R.id.footballRow3League);
             footballRow3 = findViewById(R.id.footballRow3);
             footballRow3Home = findViewById(R.id.footballRow3Home);
             footballRow3Time = findViewById(R.id.footballRow3Time);
@@ -2782,11 +2787,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 sld.addState(new int[]{}, normal);
                 footballCardView.setBackground(sld);
 
+                if (footballHeroBox != null) {
+                    GradientDrawable hBg = new GradientDrawable();
+                    hBg.setColor(0xFF121826);
+                    hBg.setCornerRadius(wellRadius);
+                    hBg.setStroke(Math.max(1, Math.round(1.15f * density)), 0x5500F0FF);
+                    footballHeroBox.setBackground(hBg);
+                }
                 if (footballRowsContainer != null) {
                     GradientDrawable rBg = new GradientDrawable();
-                    rBg.setColor(0xFF10131C);
+                    rBg.setColor(0xFF0E1119);
                     rBg.setCornerRadius(wellRadius);
-                    rBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x2E00F0FF);
+                    rBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x2600F0FF);
                     footballRowsContainer.setBackground(rBg);
                     if (footballExpandedScroll != null) {
                         // Saat melebar, wadah daftar memakai sumur yang sama persis dengan keadaan normal.
@@ -2801,6 +2813,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     pBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x4000F0FF);
                     tp.setBackground(pBg);
                 }
+                for (TextView lt : new TextView[]{footballRow2League, footballRow3League}) {
+                    if (lt == null) continue;
+                    GradientDrawable lBg = new GradientDrawable();
+                    lBg.setColor(0x1E00F0FF);
+                    lBg.setCornerRadius(5f * density);
+                    lt.setBackground(lBg);
+                    lt.setTextColor(0xFF67E8F9);
+                }
             } else if (isNeu) {
                 StateListDrawable sld = new StateListDrawable();
                 sld.addState(new int[]{android.R.attr.state_focused},
@@ -2809,6 +2829,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         new NeumorphicDrawable(cardRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
                 footballCardView.setBackground(sld);
 
+                if (footballHeroBox != null) {
+                    footballHeroBox.setBackground(new NeumorphicDrawable(wellRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+                }
                 if (footballRowsContainer != null) {
                     footballRowsContainer.setBackground(new NeumorphicDrawable(wellRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
                 }
@@ -2818,6 +2841,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 for (TextView tp : new TextView[]{footballRow1Time, footballRow2Time, footballRow3Time}) {
                     if (tp == null) continue;
                     tp.setBackground(new NeumorphicDrawable(pillRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+                }
+                for (TextView lt : new TextView[]{footballRow2League, footballRow3League}) {
+                    if (lt == null) continue;
+                    GradientDrawable lBg = new GradientDrawable();
+                    lBg.setColor(ThemeManager.neu(0x16000000));
+                    lBg.setCornerRadius(5f * density);
+                    lt.setBackground(lBg);
+                    lt.setTextColor(isNeuDark ? 0xFF93C5FD : 0xFF1E3A8A);
                 }
             } else {
                 StateListDrawable sld = new StateListDrawable();
@@ -2835,11 +2866,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 sld.addState(new int[]{}, normal);
                 footballCardView.setBackground(sld);
 
+                if (footballHeroBox != null) {
+                    GradientDrawable hBg = new GradientDrawable();
+                    hBg.setColor(0x2EFFFFFF);
+                    hBg.setCornerRadius(wellRadius);
+                    hBg.setStroke(Math.max(1, Math.round(1.1f * density)), 0x4DFFFFFF);
+                    footballHeroBox.setBackground(hBg);
+                }
                 if (footballRowsContainer != null) {
                     GradientDrawable rBg = new GradientDrawable();
-                    rBg.setColor(0x1EFFFFFF);
+                    rBg.setColor(0x16FFFFFF);
                     rBg.setCornerRadius(wellRadius);
-                    rBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x33FFFFFF);
+                    rBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x2BFFFFFF);
                     footballRowsContainer.setBackground(rBg);
                     if (footballExpandedScroll != null) {
                         // Saat melebar, wadah daftar memakai sumur yang sama persis dengan keadaan normal.
@@ -2854,6 +2892,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     pBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x38FFFFFF);
                     tp.setBackground(pBg);
                 }
+                for (TextView lt : new TextView[]{footballRow2League, footballRow3League}) {
+                    if (lt == null) continue;
+                    GradientDrawable lBg = new GradientDrawable();
+                    lBg.setColor(0x24FFFFFF);
+                    lBg.setCornerRadius(5f * density);
+                    lt.setBackground(lBg);
+                    lt.setTextColor(0xE6FFFFFF);
+                }
             }
 
             int headerColor = isNeu ? (isNeuDark ? 0xFFE2E8F0 : 0xFF28303D) : 0xFFFFFFFF;
@@ -2866,8 +2912,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (isNeu) footballLeagueTitle.setShadowLayer(0, 0, 0, 0);
                 else footballLeagueTitle.setShadowLayer(2.5f, 0, 1f, 0x80000000);
             }
+            if (footballRow1League != null) {
+                footballRow1League.setTextColor(isNeu ? (isNeuDark ? 0xFF60A5FA : 0xFF1D4ED8) : (isDark ? 0xFF00F0FF : 0xFF7DD3FC));
+                if (isNeu) footballRow1League.setShadowLayer(0, 0, 0, 0);
+                else footballRow1League.setShadowLayer(2f, 0, 1f, 0x99000000);
+            }
             if (footballHeaderDiv != null) footballHeaderDiv.setBackgroundColor(divColor);
-            if (footballDiv1 != null) footballDiv1.setBackgroundColor(divColor);
             if (footballDiv2 != null) footballDiv2.setBackgroundColor(divColor);
 
             for (TextView t : new TextView[]{footballRow1Home, footballRow1Away}) {
@@ -4548,6 +4598,39 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         FootballScheduleManager.syncIfDue(this, () -> handler.post(this::updateFootballWidget));
     }
 
+    private static String formatCompactLeagueTag(FootballScheduleManager.MatchItem m) {
+        if (m == null) return "";
+        String raw = (m.leagueName != null ? m.leagueName : "").toLowerCase(Locale.ROOT);
+        if (raw.contains("champions league") && raw.contains("afc")) return "ACL";
+        if (raw.contains("champions league") || "UCL".equalsIgnoreCase(m.leagueCode)) return "UCL";
+        if (raw.contains("europa conference") || raw.contains("conference league")) return "UECL";
+        if (raw.contains("europa league") || "UEL".equalsIgnoreCase(m.leagueCode)) return "UEL";
+        if (raw.contains("premier league") || "EPL".equalsIgnoreCase(m.leagueCode)) return "EPL";
+        if (raw.contains("la liga") || raw.contains("laliga")) return "LALIGA";
+        if (raw.contains("serie a") && !raw.contains("brasile")) return "SERIE A";
+        if (raw.contains("bundesliga")) return "BUNDES";
+        if (raw.contains("ligue 1")) return "LIGUE 1";
+        if (raw.contains("liga 1") || raw.contains("super league")) return "LIGA 1";
+        if (raw.contains("copa del rey")) return "COPA";
+        if (raw.contains("coppa italia")) return "COPPA";
+        if (raw.contains("dfb") || raw.contains("pokal")) return "POKAL";
+        if (raw.contains("fa cup")) return "FA CUP";
+        if (raw.contains("carabao") || raw.contains("efl cup")) return "EFL CUP";
+        if (raw.contains("championship")) return "EFL";
+        if (raw.contains("eredivisie")) return "EREDIV";
+        if (raw.contains("saudi")) return "SPL";
+        if (raw.contains("nations league")) return "UNL";
+        if (raw.contains("world cup") || raw.contains("piala dunia")) return "FIFA";
+        if (raw.contains("friendly") || raw.contains("uji coba")) return "FRIEND";
+        if (raw.contains("mls")) return "MLS";
+        if (raw.contains("libertadores")) return "LIBERT";
+        if (m.leagueCode != null && !m.leagueCode.isEmpty() && !"CLUB".equalsIgnoreCase(m.leagueCode)) {
+            return m.leagueCode.length() > 7 ? m.leagueCode.substring(0, 7).toUpperCase(Locale.ROOT) : m.leagueCode.toUpperCase(Locale.ROOT);
+        }
+        String clean = m.leagueName != null ? m.leagueName.trim() : "LIGA";
+        return clean.length() > 7 ? clean.substring(0, 7).toUpperCase(Locale.ROOT) : clean.toUpperCase(Locale.ROOT);
+    }
+
     private void updateFootballWidget() {
         if (footballCardView == null && footballPillMinimalView == null) return;
         List<FootballScheduleManager.MatchItem> matches = FootballScheduleManager.getCachedMatches(this);
@@ -4567,6 +4650,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             boolean isDark = ThemeManager.isDarkGlow(this);
             int timeColor = widgetYellowColor();
             int liveColor = (isNeu && !isNeuDark) ? 0xFFD32F2F : 0xFFFF453A;
+            int heroLeagueColor = isNeu ? (isNeuDark ? 0xFF60A5FA : 0xFF1D4ED8) : (isDark ? 0xFF00F0FF : 0xFF7DD3FC);
 
             if (footballLeagueTitle != null) {
                 footballLeagueTitle.setText("⚽ " + leagueName.toUpperCase(Locale.ROOT));
@@ -4586,7 +4670,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     bBg.setStroke(Math.max(1, Math.round(1.0f * density)), hasLive ? 0x66FF3B30 : (isDark ? 0x4D00F0FF : 0x40FFFFFF));
                     footballStatusBadge.setBackground(bBg);
                 }
-                if (hasLive) {
+                if (footballCardExpanded) {
+                    footballStatusBadge.setText("✕ TUTUP");
+                    footballStatusBadge.setTextColor(widgetYellowColor());
+                } else if (hasLive) {
                     footballStatusBadge.setText("🔴 LIVE • DETAIL ▸");
                     footballStatusBadge.setTextColor(liveColor);
                 } else {
@@ -4595,15 +4682,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
             }
 
-            // Populate Match 1
+            // Populate Hero Match 1 (Spotlight box)
             if (footballRow1 != null) footballRow1.setVisibility(View.VISIBLE);
-            if (footballDiv1 != null) footballDiv1.setVisibility(View.VISIBLE);
             if (footballRow2 != null) footballRow2.setVisibility(View.VISIBLE);
             if (footballDiv2 != null) footballDiv2.setVisibility(View.VISIBLE);
             if (footballRow3 != null) footballRow3.setVisibility(View.VISIBLE);
 
             if (!matches.isEmpty()) {
                 FootballScheduleManager.MatchItem m1 = matches.get(0);
+                if (footballRow1League != null) {
+                    String compLabel = (m1.leagueName != null && !m1.leagueName.isEmpty())
+                            ? m1.leagueName.toUpperCase(Locale.ROOT)
+                            : leagueName.toUpperCase(Locale.ROOT);
+                    if (m1.isLive) {
+                        String liveMin = (m1.statusDetail != null && !m1.statusDetail.isEmpty()) ? (" " + m1.statusDetail) : "";
+                        footballRow1League.setText("🔴 LIVE" + liveMin + "  •  " + compLabel);
+                        footballRow1League.setTextColor(liveColor);
+                    } else {
+                        footballRow1League.setText(compLabel);
+                        footballRow1League.setTextColor(heroLeagueColor);
+                    }
+                }
                 if (footballRow1Home != null) footballRow1Home.setText(m1.homeTeam);
                 if (footballRow1Away != null) footballRow1Away.setText(m1.awayTeam);
                 if (footballRow1Time != null) {
@@ -4611,6 +4710,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     footballRow1Time.setTextColor(m1.isLive ? liveColor : timeColor);
                 }
             } else {
+                if (footballRow1League != null) {
+                    footballRow1League.setText(leagueName.toUpperCase(Locale.ROOT));
+                    footballRow1League.setTextColor(heroLeagueColor);
+                }
                 if (footballRow1Home != null) footballRow1Home.setText("Memuat");
                 if (footballRow1Away != null) footballRow1Away.setText("Jadwal...");
                 if (footballRow1Time != null) {
@@ -4619,9 +4722,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
             }
 
-            // Populate Match 2 (always keep row visible so card shape/rows never shift)
+            // Populate Match 2 (mini row with compact league tag)
             if (matches.size() > 1) {
                 FootballScheduleManager.MatchItem m2 = matches.get(1);
+                if (footballRow2League != null) {
+                    footballRow2League.setVisibility(View.VISIBLE);
+                    footballRow2League.setText(formatCompactLeagueTag(m2));
+                }
                 if (footballRow2Home != null) footballRow2Home.setText(m2.homeTeam);
                 if (footballRow2Away != null) footballRow2Away.setText(m2.awayTeam);
                 if (footballRow2Time != null) {
@@ -4629,6 +4736,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     footballRow2Time.setTextColor(m2.isLive ? liveColor : timeColor);
                 }
             } else {
+                if (footballRow2League != null) footballRow2League.setVisibility(View.GONE);
                 if (footballRow2Home != null) footballRow2Home.setText("—");
                 if (footballRow2Away != null) footballRow2Away.setText("—");
                 if (footballRow2Time != null) {
@@ -4637,9 +4745,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
             }
 
-            // Populate Match 3 (always keep row visible so card shape/rows never shift)
+            // Populate Match 3 (mini row with compact league tag)
             if (matches.size() > 2) {
                 FootballScheduleManager.MatchItem m3 = matches.get(2);
+                if (footballRow3League != null) {
+                    footballRow3League.setVisibility(View.VISIBLE);
+                    footballRow3League.setText(formatCompactLeagueTag(m3));
+                }
                 if (footballRow3Home != null) footballRow3Home.setText(m3.homeTeam);
                 if (footballRow3Away != null) footballRow3Away.setText(m3.awayTeam);
                 if (footballRow3Time != null) {
@@ -4647,6 +4759,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     footballRow3Time.setTextColor(m3.isLive ? liveColor : timeColor);
                 }
             } else {
+                if (footballRow3League != null) footballRow3League.setVisibility(View.GONE);
                 if (footballRow3Home != null) footballRow3Home.setText("—");
                 if (footballRow3Away != null) footballRow3Away.setText("—");
                 if (footballRow3Time != null) {
@@ -4819,27 +4932,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         footballExpandedList.removeAllViews();
 
         List<FootballScheduleManager.MatchItem> matches = FootballScheduleManager.getCachedMatches(this);
-        if (matches.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("Belum ada jadwal pertandingan.");
-            empty.setTextColor(0x99FFFFFF);
-            empty.setTextSize(12f);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, Math.round(20 * density), 0, Math.round(20 * density));
-            footballExpandedList.addView(empty);
-            return;
-        }
-
         boolean isNeu = ThemeManager.isNeumorphism(this);
         boolean isNeuDark = ThemeManager.isNeumorphismDark(this);
         boolean isDark = ThemeManager.isDarkGlow(this);
         int timeColor = widgetYellowColor();
         int liveColor = (isNeu && !isNeuDark) ? 0xFFD32F2F : 0xFFFF453A;
         int teamColor = isNeu ? (isNeuDark ? 0xFFF8FAFC : 0xFF1A202C) : 0xFFFFFFFF;
+        int mutedColor = isNeu ? (isNeuDark ? 0x99E2E8F0 : 0x992C3440) : 0x99FFFFFF;
+        int divColor = isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2E00F0FF : 0x1AFFFFFF);
+
+        // Match 0 is pinned inside footballHeroBox right above, so expanded list seamlessly continues from Match 1+
+        if (matches.size() <= 1) {
+            TextView empty = new TextView(this);
+            empty.setText(matches.isEmpty() ? "Belum ada jadwal pertandingan." : "Tidak ada jadwal pertandingan berikutnya.");
+            empty.setTextColor(mutedColor);
+            empty.setTextSize(11.5f);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, Math.round(18 * density), 0, Math.round(18 * density));
+            footballExpandedList.addView(empty);
+            return;
+        }
+
         Typeface outfit = getResources().getFont(R.font.outfit);
         float pillRadius = 8f * density;
 
-        for (int i = 0; i < matches.size(); i++) {
+        for (int i = 1; i < matches.size(); i++) {
             FootballScheduleManager.MatchItem m = matches.get(i);
 
             LinearLayout row = new LinearLayout(this);
@@ -4847,12 +4964,38 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, Math.round(5 * density), 0, Math.round(5 * density));
 
+            // Compact league tag matching collapsed mini-rows #2 and #3
+            TextView leagueTag = new TextView(this);
+            leagueTag.setText(formatCompactLeagueTag(m));
+            leagueTag.setTextSize(7.5f);
+            leagueTag.setTypeface(outfit, Typeface.BOLD);
+            leagueTag.setFontVariationSettings("'wght' 700");
+            leagueTag.setAllCaps(true);
+            leagueTag.setGravity(Gravity.CENTER);
+            leagueTag.setMinWidth(Math.round(36 * density));
+            leagueTag.setSingleLine(true);
+            leagueTag.setIncludeFontPadding(false);
+            leagueTag.setPadding(Math.round(4 * density), Math.round(1.5f * density), Math.round(4 * density), Math.round(1.5f * density));
+            GradientDrawable tagBg = new GradientDrawable();
+            tagBg.setCornerRadius(5f * density);
+            if (isNeu) {
+                tagBg.setColor(ThemeManager.neu(0x16000000));
+                leagueTag.setTextColor(isNeuDark ? 0xFF93C5FD : 0xFF1E3A8A);
+            } else if (isDark) {
+                tagBg.setColor(0x1E00F0FF);
+                leagueTag.setTextColor(0xFF67E8F9);
+            } else {
+                tagBg.setColor(0x24FFFFFF);
+                leagueTag.setTextColor(0xE6FFFFFF);
+            }
+            leagueTag.setBackground(tagBg);
+
             TextView home = new TextView(this);
             home.setText(m.homeTeam);
             home.setTextColor(teamColor);
-            home.setTextSize(12f);
+            home.setTextSize(11f);
             home.setTypeface(outfit, Typeface.BOLD);
-            home.setFontVariationSettings("'wght' 650");
+            home.setFontVariationSettings("'wght' 600");
             home.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             home.setSingleLine(true);
             home.setEllipsize(TextUtils.TruncateAt.END);
@@ -4861,16 +5004,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             TextView time = new TextView(this);
             time.setText(m.getScoreOrVs());
             time.setTextColor(m.isLive ? liveColor : timeColor);
-            time.setTextSize(10.5f);
+            time.setTextSize(9.5f);
             time.setTypeface(outfit, Typeface.BOLD);
             time.setFontVariationSettings("'wght' 700");
             time.setGravity(Gravity.CENTER);
-            time.setMinWidth(Math.round(66 * density));
+            time.setMinWidth(Math.round(52 * density));
             time.setSingleLine(true);
             time.setIncludeFontPadding(false);
-            time.setPadding(Math.round(6 * density), Math.round(2 * density), Math.round(6 * density), Math.round(2 * density));
+            time.setPadding(Math.round(5 * density), Math.round(1.5f * density), Math.round(5 * density), Math.round(1.5f * density));
 
-            // Set Pill Background
             if (isNeu) {
                 time.setBackground(new NeumorphicDrawable(pillRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
             } else if (isDark) {
@@ -4890,19 +5032,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             TextView away = new TextView(this);
             away.setText(m.awayTeam);
             away.setTextColor(teamColor);
-            away.setTextSize(12f);
+            away.setTextSize(11f);
             away.setTypeface(outfit, Typeface.BOLD);
-            away.setFontVariationSettings("'wght' 650");
+            away.setFontVariationSettings("'wght' 600");
             away.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             away.setSingleLine(true);
             away.setEllipsize(TextUtils.TruncateAt.END);
             away.setIncludeFontPadding(false);
 
+            LinearLayout.LayoutParams lpTag = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lpTag.setMarginEnd(Math.round(6 * density));
             LinearLayout.LayoutParams lpHome = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             LinearLayout.LayoutParams lpTime = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lpTime.setMargins(Math.round(6 * density), 0, Math.round(6 * density), 0);
+            lpTime.setMargins(Math.round(5 * density), 0, Math.round(5 * density), 0);
             LinearLayout.LayoutParams lpAway = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
 
+            row.addView(leagueTag, lpTag);
             row.addView(home, lpHome);
             row.addView(time, lpTime);
             row.addView(away, lpAway);
@@ -4912,7 +5057,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (i < matches.size() - 1) {
                 View div = new View(this);
                 div.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(1 * density)));
-                div.setBackgroundColor(isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2E00F0FF : 0x1AFFFFFF));
+                div.setBackgroundColor(divColor);
                 footballExpandedList.addView(div);
             }
         }
@@ -5068,45 +5213,54 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int padV = Math.round(18 * density);
         card.setPadding(padH, padV, padH, padV);
 
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setCornerRadius(22 * density);
-        if (isDark) {
-            cardBg.setColor(0xF50B0E16);
-            cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x4400F0FF);
-        } else if (isNeu) {
-            cardBg.setColor(ThemeManager.neu(0xFFCCCCCC));
-            cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), ThemeManager.neu(0x33000000));
+        if (isNeu) {
+            card.setBackground(new NeumorphicDrawable(22 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
         } else {
-            cardBg.setColor(0xEB101624);
-            cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x40FFFFFF);
+            GradientDrawable cardBg = new GradientDrawable();
+            cardBg.setCornerRadius(22 * density);
+            if (isDark) {
+                cardBg.setColor(0xF50B0E16);
+                cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x4400F0FF);
+            } else {
+                cardBg.setColor(0xEB101624);
+                cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x40FFFFFF);
+            }
+            card.setBackground(cardBg);
         }
-        card.setBackground(cardBg);
 
-        int textPrimary = isNeu ? ThemeManager.neu(0xFF22272E) : 0xFFFFFFFF;
-        int textSecondary = isNeu ? ThemeManager.neu(0xFF5A626E) : 0xB8FFFFFF;
-        int accentColor = isDark ? 0xFF00E5FF : (isNeu ? ThemeManager.neu(0xFF1D4ED8) : 0xFF38BDF8);
+        int textPrimary = isNeu ? ThemeManager.neu(0xFF2B3036) : 0xFFFFFFFF;
+        int textSecondary = isNeu ? ThemeManager.neu(0xFF434B56) : (isDark ? 0xD9FFFFFF : 0xE6FFFFFF);
+        int accentColor = isDark ? 0xFF00F0FF : (isNeu ? (ThemeManager.isNeuDarkCached() ? 0xFF60A5FA : 0xFF1D4ED8) : 0xFFFFFFFF);
         Typeface outfit = getResources().getFont(R.font.outfit);
 
         // Header
         TextView titleView = new TextView(this);
         titleView.setText("⚽ Pilih Kompetisi / Klub");
         titleView.setTextColor(textPrimary);
-        titleView.setTextSize(18f);
-        titleView.setTypeface(outfit);
-        titleView.setFontVariationSettings("'wght' 650");
+        titleView.setTextSize(19f);
+        titleView.setTypeface(outfit, Typeface.BOLD);
+        titleView.setFontVariationSettings("'wght' 700");
+        if (isNeu) titleView.setShadowLayer(0, 0, 0, 0);
+        else titleView.setShadowLayer(4 * density, 0, 1 * density, 0xDD000000);
         card.addView(titleView);
 
         TextView subView = new TextView(this);
         subView.setText("Aktif: " + currentName);
-        subView.setTextColor(textSecondary);
-        subView.setTextSize(12.5f);
+        subView.setTextColor(isNeu ? ThemeManager.neu(0xFF434B56) : (isDark ? 0xFF00F0FF : 0xF0FFFFFF));
+        subView.setTextSize(13f);
         subView.setTypeface(outfit);
-        subView.setFontVariationSettings("'wght' 500");
+        subView.setFontVariationSettings("'wght' 550");
+        if (isNeu) subView.setShadowLayer(0, 0, 0, 0);
+        else subView.setShadowLayer(3.5f * density, 0, 1 * density, 0xCC000000);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         subLp.topMargin = Math.round(2 * density);
         subLp.bottomMargin = Math.round(12 * density);
         card.addView(subView, subLp);
+
+        final int tabLeagueId = View.generateViewId();
+        final int tabClubId = View.generateViewId();
+        final int searchBoxId = View.generateViewId();
 
         // 2-Tab Bar: Kompetisi | Klub
         LinearLayout tabRow = new LinearLayout(this);
@@ -5117,15 +5271,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         final TextView tabLeague = new TextView(this);
         final TextView tabClub = new TextView(this);
+        tabLeague.setId(tabLeagueId);
+        tabClub.setId(tabClubId);
         for (TextView tab : new TextView[]{tabLeague, tabClub}) {
             tab.setGravity(Gravity.CENTER);
-            tab.setTextSize(13.5f);
+            tab.setTextSize(14f);
             tab.setTypeface(outfit);
             tab.setFontVariationSettings("'wght' 600");
             tab.setPadding(Math.round(12 * density), Math.round(9 * density), Math.round(12 * density), Math.round(9 * density));
             tab.setFocusable(true);
             tab.setClickable(true);
+            tab.setNextFocusDownId(searchBoxId);
         }
+        tabLeague.setNextFocusRightId(tabClubId);
+        tabClub.setNextFocusLeftId(tabLeagueId);
         tabLeague.setText("🏆 Kompetisi (30)");
         tabClub.setText("⚽ Klub Favorit");
 
@@ -5138,25 +5297,40 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // Search Box
         final android.widget.EditText searchBox = new android.widget.EditText(this);
+        searchBox.setId(searchBoxId);
         searchBox.setSingleLine(true);
         searchBox.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         searchBox.setTextColor(textPrimary);
-        searchBox.setHintTextColor(textSecondary);
+        searchBox.setHintTextColor(isNeu ? ThemeManager.neu(0xFF5A626E) : 0xB3FFFFFF);
         searchBox.setTextSize(14f);
         searchBox.setTypeface(outfit);
+        searchBox.setFontVariationSettings("'wght' 500");
         searchBox.setPadding(Math.round(14 * density), Math.round(10 * density), Math.round(14 * density), Math.round(10 * density));
-        GradientDrawable searchBg = new GradientDrawable();
-        searchBg.setCornerRadius(12 * density);
-        searchBg.setColor(isNeu ? ThemeManager.neu(0x18000000) : 0x1EFFFFFF);
-        searchBg.setStroke(Math.max(1, Math.round(1.2f * density)), isNeu ? ThemeManager.neu(0x30000000) : 0x38FFFFFF);
-        searchBox.setBackground(searchBg);
+        if (isNeu) {
+            searchBox.setBackground(new NeumorphicDrawable(12 * density, density, NeumorphicDrawable.MODE_RECESSED, false));
+        } else {
+            GradientDrawable searchBg = new GradientDrawable();
+            searchBg.setCornerRadius(12 * density);
+            searchBg.setColor(isDark ? 0xFF10121A : 0x22FFFFFF);
+            searchBg.setStroke(Math.max(1, Math.round(1.2f * density)), isDark ? 0x4400F0FF : 0x48FFFFFF);
+            searchBox.setBackground(searchBg);
+        }
         searchBox.setOnFocusChangeListener((v, hasFocus) -> {
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(12 * density);
-            bg.setColor(isNeu ? ThemeManager.neu(0x22000000) : (hasFocus ? 0x2CFFFFFF : 0x1EFFFFFF));
-            bg.setStroke(Math.max(1, Math.round((hasFocus ? 2f : 1.2f) * density)),
-                    hasFocus ? accentColor : (isNeu ? ThemeManager.neu(0x30000000) : 0x38FFFFFF));
-            v.setBackground(bg);
+            if (isNeu) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(12 * density);
+                bg.setColor(ThemeManager.isNeuDarkCached() ? 0xFF12151E : 0xFFB8BCC4);
+                bg.setStroke(Math.max(2, Math.round((hasFocus ? 2f : 1f) * density)),
+                        hasFocus ? accentColor : ThemeManager.neu(0x28000000));
+                v.setBackground(hasFocus ? bg : new NeumorphicDrawable(12 * density, density, NeumorphicDrawable.MODE_RECESSED, false));
+            } else {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(12 * density);
+                bg.setColor(isDark ? (hasFocus ? 0xFF05070B : 0xFF10121A) : (hasFocus ? 0x38FFFFFF : 0x22FFFFFF));
+                bg.setStroke(Math.max(1, Math.round((hasFocus ? 2f : 1.2f) * density)),
+                        hasFocus ? accentColor : (isDark ? 0x4400F0FF : 0x48FFFFFF));
+                v.setBackground(bg);
+            }
         });
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -5175,28 +5349,49 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.round(285 * density));
         card.addView(scroll, scrollLp);
 
-        // Helper: apply tab pill visual state
+        // Helper: apply tab pill visual state matching all 4 themes
         final Runnable styleTabs = () -> {
+            searchBox.setNextFocusUpId(isClubTab[0] ? tabClubId : tabLeagueId);
             for (int i = 0; i < 2; i++) {
                 TextView t = (i == 0) ? tabLeague : tabClub;
                 boolean active = (i == 0) != isClubTab[0];
                 boolean focused = t.hasFocus();
-                GradientDrawable bg = new GradientDrawable();
-                bg.setCornerRadius(12 * density);
-                if (active) {
-                    bg.setColor(isNeu ? ThemeManager.neu(0xFF2B3036) : 0x38FFFFFF);
-                    bg.setStroke(Math.max(1, Math.round((focused ? 2f : 1.3f) * density)), focused ? accentColor : (isNeu ? ThemeManager.neu(0xFF2B3036) : 0x88FFFFFF));
-                    t.setTextColor(isNeu ? 0xFFFFFFFF : 0xFFFFFFFF);
+                if (isNeu) {
+                    if (focused) {
+                        GradientDrawable bg = new GradientDrawable();
+                        bg.setCornerRadius(12 * density);
+                        bg.setColor(ThemeManager.isNeuDarkCached() ? 0xFF252A38 : 0xFFB4B8C0);
+                        bg.setStroke(Math.max(2, Math.round(2f * density)), accentColor);
+                        t.setBackground(bg);
+                    } else {
+                        t.setBackground(new NeumorphicDrawable(12 * density, density,
+                                active ? NeumorphicDrawable.MODE_RECESSED : NeumorphicDrawable.MODE_EXTRUDED, false));
+                    }
+                    t.setTextColor(active || focused ? ThemeManager.neu(0xFF1F2429) : ThemeManager.neu(0xFF434B56));
+                    t.setShadowLayer(0, 0, 0, 0);
+                } else if (isDark) {
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setCornerRadius(12 * density);
+                    bg.setColor(focused ? 0xFF05070B : (active ? 0x2600F0FF : 0xFF10121A));
+                    bg.setStroke(Math.max(1, Math.round((focused ? 2f : 1.2f) * density)),
+                            focused ? 0xFF00F0FF : (active ? 0x7700F0FF : 0x22FFFFFF));
+                    t.setBackground(bg);
+                    t.setTextColor(focused || active ? 0xFF00F0FF : 0xCCFFFFFF);
+                    t.setShadowLayer(3 * density, 0, 1 * density, 0xCC000000);
                 } else {
-                    bg.setColor(isNeu ? ThemeManager.neu(0x14000000) : 0x12FFFFFF);
-                    bg.setStroke(Math.max(1, Math.round((focused ? 2f : 1f) * density)), focused ? accentColor : 0x26FFFFFF);
-                    t.setTextColor(textSecondary);
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setCornerRadius(12 * density);
+                    bg.setColor(focused ? 0x48FFFFFF : (active ? 0x2EFFFFFF : 0x14FFFFFF));
+                    bg.setStroke(Math.max(1, Math.round((focused ? 2f : 1.2f) * density)),
+                            focused ? 0xE6FFFFFF : (active ? 0x80FFFFFF : 0x2CFFFFFF));
+                    t.setBackground(bg);
+                    t.setTextColor(focused || active ? 0xFFFFFFFF : 0xCCFFFFFF);
+                    t.setShadowLayer(3.5f * density, 0, 1.2f * density, 0xCC000000);
                 }
-                t.setBackground(bg);
             }
         };
 
-        // Helper: add a clean selectable row
+        // Helper: add a clean selectable row matching showThemedListDialog across all 4 themes
         final java.util.function.BiConsumer<String[], Boolean> addChoiceRow = (meta, selected) -> {
             final String code = meta[0];
             final String label = meta[1];
@@ -5209,61 +5404,102 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             row.setClickable(true);
             row.setPadding(Math.round(14 * density), Math.round(10 * density), Math.round(14 * density), Math.round(10 * density));
 
-            final GradientDrawable normalBg = new GradientDrawable();
-            normalBg.setCornerRadius(12 * density);
-            normalBg.setColor(selected ? (isNeu ? ThemeManager.neu(0x22000000) : 0x24FFFFFF) : 0x0DFFFFFF);
-            normalBg.setStroke(Math.max(1, Math.round(1f * density)), selected ? accentColor : 0x1AFFFFFF);
-
-            final GradientDrawable focusBg = new GradientDrawable();
-            focusBg.setCornerRadius(12 * density);
-            focusBg.setColor(isNeu ? ThemeManager.neu(0xFF2B3036) : 0x38FFFFFF);
-            focusBg.setStroke(Math.max(2, Math.round(2f * density)), accentColor);
-
-            row.setBackground(normalBg);
+            StateListDrawable bg = new StateListDrawable();
+            if (isNeu) {
+                NeumorphicDrawable onNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_RECESSED, false);
+                NeumorphicDrawable offNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false);
+                bg.addState(new int[]{android.R.attr.state_focused}, onNeu);
+                bg.addState(new int[]{}, offNeu);
+            } else if (isDark) {
+                GradientDrawable on = new GradientDrawable();
+                on.setColor(0xFF05070B);
+                on.setCornerRadius(10 * density);
+                on.setStroke(Math.max(1, Math.round(1.5f * density)), 0xFF00F0FF);
+                GradientDrawable off = new GradientDrawable();
+                off.setColor(selected ? 0x2200F0FF : 0xFF10121A);
+                off.setCornerRadius(10 * density);
+                off.setStroke(Math.max(1, Math.round(1f * density)), selected ? 0x5500F0FF : 0x1EFFFFFF);
+                bg.addState(new int[]{android.R.attr.state_focused}, on);
+                bg.addState(new int[]{}, off);
+            } else {
+                GradientDrawable on = new GradientDrawable();
+                on.setColor(0x40FFFFFF);
+                on.setCornerRadius(10 * density);
+                on.setStroke(Math.max(1, Math.round(1.5f * density)), 0xCCFFFFFF);
+                GradientDrawable off = new GradientDrawable();
+                off.setColor(selected ? 0x24FFFFFF : 0x12FFFFFF);
+                off.setCornerRadius(10 * density);
+                off.setStroke(Math.max(1, Math.round(1f * density)), selected ? 0x66FFFFFF : 0x28FFFFFF);
+                bg.addState(new int[]{android.R.attr.state_focused}, on);
+                bg.addState(new int[]{}, off);
+            }
+            row.setBackground(bg);
 
             LinearLayout textCol = new LinearLayout(this);
             textCol.setOrientation(LinearLayout.VERTICAL);
+            textCol.setDuplicateParentStateEnabled(true);
+
             TextView tvTitle = new TextView(this);
             tvTitle.setText(label);
-            tvTitle.setTextColor(textPrimary);
-            tvTitle.setTextSize(14f);
+            tvTitle.setTextSize(14.5f);
             tvTitle.setTypeface(outfit);
             tvTitle.setFontVariationSettings("'wght' 550");
             tvTitle.setMaxLines(1);
             tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+            tvTitle.setDuplicateParentStateEnabled(true);
+            if (isNeu) {
+                tvTitle.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
+                        new int[]{ThemeManager.neu(0xFF1F2429), ThemeManager.neu(0xFF2B3036)}));
+                tvTitle.setShadowLayer(0, 0, 0, 0);
+            } else if (isDark) {
+                tvTitle.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
+                        new int[]{0xFF00F0FF, 0xFFFFFFFF}));
+                tvTitle.setShadowLayer(3 * density, 0, 1 * density, 0xCC000000);
+            } else {
+                tvTitle.setTextColor(0xFFFFFFFF);
+                tvTitle.setShadowLayer(3.5f * density, 0, 1.2f * density, 0xCC000000);
+            }
             textCol.addView(tvTitle);
 
-            TextView tvSub = null;
             if (sub != null && !sub.isEmpty()) {
-                tvSub = new TextView(this);
+                TextView tvSub = new TextView(this);
                 tvSub.setText(sub);
-                tvSub.setTextColor(textSecondary);
-                tvSub.setTextSize(11.5f);
+                tvSub.setTextSize(12f);
                 tvSub.setTypeface(outfit);
+                tvSub.setFontVariationSettings("'wght' 500");
                 tvSub.setMaxLines(1);
                 tvSub.setEllipsize(TextUtils.TruncateAt.END);
+                tvSub.setDuplicateParentStateEnabled(true);
+                if (isNeu) {
+                    tvSub.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
+                            new int[]{ThemeManager.neu(0xFF2B3036), ThemeManager.neu(0xFF434B56)}));
+                    tvSub.setShadowLayer(0, 0, 0, 0);
+                } else {
+                    tvSub.setTextColor(0xD9FFFFFF);
+                    tvSub.setShadowLayer(3 * density, 0, 1 * density, 0xCC000000);
+                }
                 textCol.addView(tvSub);
             }
             row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             if (selected) {
                 TextView badge = new TextView(this);
-                badge.setText("Dipilih");
-                badge.setTextColor(accentColor);
-                badge.setTextSize(11.5f);
-                badge.setTypeface(outfit);
-                badge.setFontVariationSettings("'wght' 650");
+                badge.setText("DIPILIH");
+                badge.setTextSize(11f);
+                badge.setTypeface(outfit, Typeface.BOLD);
+                badge.setFontVariationSettings("'wght' 700");
+                badge.setPadding(Math.round(8 * density), Math.round(2 * density), Math.round(8 * density), Math.round(2 * density));
+                badge.setTextColor(isNeu ? (ThemeManager.isNeuDarkCached() ? 0xFFFFFFFF : 0xFF000000)
+                        : (isDark ? 0xFF00F0FF : 0xFFFFFFFF));
+                GradientDrawable tagBg = new GradientDrawable();
+                tagBg.setColor(isNeu ? ThemeManager.neu(0x16000000) : (isDark ? 0x2600F0FF : 0x36FFFFFF));
+                if (!isNeu && !isDark) {
+                    tagBg.setStroke(Math.max(1, Math.round(1f * density)), 0x73FFFFFF);
+                }
+                tagBg.setCornerRadius(6 * density);
+                badge.setBackground(tagBg);
                 row.addView(badge);
             }
-
-            final TextView finalTvSub = tvSub;
-            row.setOnFocusChangeListener((v, hasFocus) -> {
-                row.setBackground(hasFocus ? focusBg : normalBg);
-                if (isNeu) {
-                    tvTitle.setTextColor(hasFocus ? 0xFFFFFFFF : textPrimary);
-                    if (finalTvSub != null) finalTvSub.setTextColor(hasFocus ? 0xCCFFFFFF : textSecondary);
-                }
-            });
 
             row.setOnClickListener(v -> {
                 SoundEffects.playSelect();
@@ -5800,9 +6036,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
 
         String activeLeague = FootballScheduleManager.getLeagueDisplayName(FootballScheduleManager.getLeagueFilter(this));
-        addInputRow(rows, null, R.drawable.ic_football, "Pilih Kompetisi : " + activeLeague, -1, () -> {
+        addInputRow(rows, null, R.drawable.ic_football, "Kompetisi / Klub : " + activeLeague, -1, () -> {
             SoundEffects.playSelect();
-            navigateToSubMenu(panel, rows, () -> buildWidgetManagerSubMenu(panel, rows), () -> buildFootballLeagueSubMenu(panel, rows));
+            closeMenu(false);
+            showFootballLeagueFilterDialog();
         });
     }
 
