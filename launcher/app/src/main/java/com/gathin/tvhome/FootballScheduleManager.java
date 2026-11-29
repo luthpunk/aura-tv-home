@@ -231,8 +231,9 @@ public final class FootballScheduleManager {
     private static final Map<String, String> sDohHostIps = new HashMap<>();
     private static volatile boolean sLiveScoreCdnDirectOnly = false;
 
-    // 15-minute cache interval for non-empty results
+    // 15-minute cache interval normally; 2-minute live refresh when a match is LIVE or at kick-off
     private static final long CACHE_TTL_MS = 15 * 60 * 1000L;
+    private static final long LIVE_CACHE_TTL_MS = 2 * 60 * 1000L;
     private static volatile boolean isSyncing = false;
     private static volatile long lastFailedAttemptMs = 0L;
     private static final Object MATCH_CACHE_LOCK = new Object();
@@ -512,6 +513,19 @@ public final class FootballScheduleManager {
         return slug.toUpperCase(Locale.ROOT);
     }
 
+    private static boolean hasLiveOrKickoffMatch(Context context, long now) {
+        List<MatchItem> cached = getCachedMatches(context);
+        for (MatchItem m : cached) {
+            if (m.isLive) return true;
+            if (!m.isFinished && m.timestamp > 0
+                    && now >= (m.timestamp - 3 * 60_000L)
+                    && now <= (m.timestamp + 150 * 60_000L)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void syncForce(Context context, Runnable onUpdated) {
         if (context == null) return;
         SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -533,7 +547,8 @@ public final class FootballScheduleManager {
         long now = System.currentTimeMillis();
 
         boolean hasValidCache = cachedJson != null && cachedJson.length() > 5 && currentFilter.equals(cachedLeague);
-        if (hasValidCache && (now - last < CACHE_TTL_MS)) {
+        long ttlMs = hasValidCache && hasLiveOrKickoffMatch(context, now) ? LIVE_CACHE_TTL_MS : CACHE_TTL_MS;
+        if (hasValidCache && (now - last < ttlMs)) {
             if (onUpdated != null) {
                 new Handler(Looper.getMainLooper()).post(onUpdated);
             }
