@@ -102,6 +102,14 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.TvHome.AzanCard" />
 
+        <activity
+            android:name=".RecentAppsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.TvHome.Translucent" />
+
         <receiver
             android:name=".AzanReceiver"
             android:exported="false" />

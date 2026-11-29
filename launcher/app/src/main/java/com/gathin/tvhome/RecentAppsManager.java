@@ -63,7 +63,7 @@ public class RecentAppsManager {
 
             double usedGb = usedBytes / (1024.0 * 1024.0 * 1024.0);
             double totalGb = totalBytes / (1024.0 * 1024.0 * 1024.0);
-            this.formattedText = String.format(Locale.US, "RAM %.1f GB used of %.1f GB", usedGb, totalGb);
+            this.formattedText = String.format(Locale.US, "RAM %.1f GB terpakai dari %.1f GB", usedGb, totalGb);
         }
     }
 
@@ -78,9 +78,26 @@ public class RecentAppsManager {
     }
 
     public static void recordAppLaunch(Context context, String packageName) {
-        if (packageName == null || packageName.isEmpty() || packageName.equals(context.getPackageName())) return;
+        recordAppUsed(context, packageName, true);
+    }
+
+    /** Called by HomeKeyService when a foreground window changes; ignores non-launchable/system packages and recently closed apps. */
+    public static void recordForegroundApp(Context context, String packageName) {
+        recordAppUsed(context, packageName, false);
+    }
+
+    private static void recordAppUsed(Context context, String packageName, boolean explicitLaunch) {
+        if (context == null || packageName == null || packageName.isEmpty()) return;
+        if (!isValidUserApp(packageName, context.getPackageName())) return;
+        if (!explicitLaunch && !isLaunchableApp(context, packageName)) return;
         try {
             SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            if (!explicitLaunch) {
+                long closedAt = sp.getLong("closed_" + packageName, 0L);
+                if (closedAt > 0L && (System.currentTimeMillis() - closedAt) < 5000L) {
+                    return;
+                }
+            }
             String saved = sp.getString(KEY_HISTORY, "");
             List<String> list = new ArrayList<>();
             list.add(packageName);
@@ -97,10 +114,39 @@ public class RecentAppsManager {
                 if (i > 0) sb.append(",");
                 sb.append(list.get(i));
             }
-            sp.edit().putString(KEY_HISTORY, sb.toString()).apply();
+            sp.edit()
+                    .putString(KEY_HISTORY, sb.toString())
+                    .remove("closed_" + packageName)
+                    .apply();
         } catch (Exception e) {
             Log.w(TAG, "Failed to record app launch", e);
         }
+    }
+
+    private static boolean isLaunchableApp(Context context, String pkg) {
+        try {
+            PackageManager pm = context.getPackageManager();
+            if (pm == null) return false;
+            if (pm.getLeanbackLaunchIntentForPackage(pkg) != null) return true;
+            if (pm.getLaunchIntentForPackage(pkg) != null) return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    public static List<String> getTrackedRecentPackages(Context context) {
+        List<String> result = new ArrayList<>();
+        if (context == null) return result;
+        try {
+            SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String saved = sp.getString(KEY_HISTORY, "");
+            if (!saved.isEmpty()) {
+                String self = context.getPackageName();
+                for (String pkg : saved.split(",")) {
+                    if (isValidUserApp(pkg, self)) result.add(pkg);
+                }
+            }
+        } catch (Exception ignored) {}
+        return result;
     }
 
     public static List<RecentAppItem> getRecentApps(Context context) {
@@ -110,9 +156,22 @@ public class RecentAppsManager {
         if (pm == null || am == null) return result;
 
         String selfPackage = context.getPackageName();
+        SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         LinkedHashSet<String> candidatePackages = new LinkedHashSet<>();
 
-        // 1. Try UsageStatsManager (Most accurate for recently used order)
+        // 1. Saved recent app history (from launcher launches + Accessibility foreground tracking, newest first)
+        try {
+            String saved = sp.getString(KEY_HISTORY, "");
+            if (!saved.isEmpty()) {
+                for (String pkg : saved.split(",")) {
+                    if (isValidUserApp(pkg, selfPackage)) {
+                        candidatePackages.add(pkg);
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
+        // 2. UsageStatsManager (respecting closed_<pkg> timestamps)
         try {
             UsageStatsManager usm = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
             if (usm != null) {
@@ -122,9 +181,12 @@ public class RecentAppsManager {
                     List<UsageStats> sorted = new ArrayList<>(stats);
                     Collections.sort(sorted, (a, b) -> Long.compare(b.getLastTimeUsed(), a.getLastTimeUsed()));
                     for (UsageStats s : sorted) {
-                        if (isValidUserApp(s.getPackageName(), selfPackage)) {
-                            candidatePackages.add(s.getPackageName());
-                        }
+                        if (s.getLastTimeUsed() <= 0 || s.getTotalTimeInForeground() <= 0) continue;
+                        String pkg = s.getPackageName();
+                        if (!isValidUserApp(pkg, selfPackage)) continue;
+                        long closedAt = sp.getLong("closed_" + pkg, 0L);
+                        if (s.getLastTimeUsed() <= closedAt) continue;
+                        candidatePackages.add(pkg);
                     }
                 }
             }
@@ -132,83 +194,29 @@ public class RecentAppsManager {
             Log.w(TAG, "UsageStatsManager query failed", e);
         }
 
-        // 2. Try parsing dumpsys activity recents if possible
+        // 3. Running app processes (excluding recently closed packages)
         try {
-            Process p = Runtime.getRuntime().exec(new String[]{"dumpsys", "activity", "recents"});
-            BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.contains("cmp=")) {
-                    int start = line.indexOf("cmp=") + 4;
-                    int end = line.indexOf("/", start);
-                    if (end > start) {
-                        String pkg = line.substring(start, end).trim();
-                        if (isValidUserApp(pkg, selfPackage)) {
+            List<ActivityManager.RunningAppProcessInfo> runningProcesses = am.getRunningAppProcesses();
+            if (runningProcesses != null) {
+                for (ActivityManager.RunningAppProcessInfo processInfo : runningProcesses) {
+                    if (processInfo.pkgList != null) {
+                        for (String pkg : processInfo.pkgList) {
+                            if (!isValidUserApp(pkg, selfPackage)) continue;
+                            if (sp.getLong("closed_" + pkg, 0L) > 0L) continue;
                             candidatePackages.add(pkg);
                         }
-                    }
-                }
-            }
-            reader.close();
-            p.destroy();
-        } catch (Exception ignored) {}
-
-        // 3. Add running app processes
-        List<ActivityManager.RunningAppProcessInfo> runningProcesses = am.getRunningAppProcesses();
-        if (runningProcesses != null) {
-            for (ActivityManager.RunningAppProcessInfo processInfo : runningProcesses) {
-                if (processInfo.pkgList != null) {
-                    for (String pkg : processInfo.pkgList) {
-                        if (isValidUserApp(pkg, selfPackage)) {
-                            candidatePackages.add(pkg);
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Add saved recent app history from launcher launches
-        try {
-            SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            String saved = sp.getString(KEY_HISTORY, "");
-            if (!saved.isEmpty()) {
-                String[] parts = saved.split(",");
-                for (String pkg : parts) {
-                    if (isValidUserApp(pkg, selfPackage)) {
-                        candidatePackages.add(pkg);
                     }
                 }
             }
         } catch (Exception ignored) {}
 
-        // 5. Fallback: If still few items, add top installed Leanback apps
-        if (candidatePackages.size() < 3) {
-            try {
-                Intent leanbackIntent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
-                List<ResolveInfo> activities = pm.queryIntentActivities(leanbackIntent, 0);
-                for (ResolveInfo ri : activities) {
-                    if (ri.activityInfo != null) {
-                        String pkg = ri.activityInfo.packageName;
-                        if (isValidUserApp(pkg, selfPackage)) {
-                            candidatePackages.add(pkg);
-                        }
-                    }
-                }
-            } catch (Exception ignored) {}
-        }
-
-        // Always ensure Settings is accessible if candidate list has room
-        candidatePackages.add("com.android.tv.settings");
-
-        // 6. Resolve labels, icons, and intents
+        // 4. Resolve labels, icons, and intents (launchable user apps only, max MAX_RECENTS)
         for (String pkg : candidatePackages) {
+            if (result.size() >= MAX_RECENTS) break;
             try {
                 Intent launchIntent = pm.getLeanbackLaunchIntentForPackage(pkg);
                 if (launchIntent == null) {
                     launchIntent = pm.getLaunchIntentForPackage(pkg);
-                }
-                if (launchIntent == null && "com.android.tv.settings".equals(pkg)) {
-                    launchIntent = new Intent(Settings.ACTION_SETTINGS);
                 }
                 if (launchIntent == null) continue;
 
@@ -233,17 +241,19 @@ public class RecentAppsManager {
 
             SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             String saved = sp.getString(KEY_HISTORY, "");
+            StringBuilder sb = new StringBuilder();
             if (!saved.isEmpty()) {
-                String[] parts = saved.split(",");
-                StringBuilder sb = new StringBuilder();
-                for (String p : parts) {
+                for (String p : saved.split(",")) {
                     if (!p.equals(packageName) && !p.isEmpty()) {
                         if (sb.length() > 0) sb.append(",");
                         sb.append(p);
                     }
                 }
-                sp.edit().putString(KEY_HISTORY, sb.toString()).apply();
             }
+            sp.edit()
+                    .putString(KEY_HISTORY, sb.toString())
+                    .putLong("closed_" + packageName, System.currentTimeMillis())
+                    .apply();
         } catch (Exception e) {
             Log.e(TAG, "Failed to kill app: " + packageName, e);
         }
@@ -259,39 +269,33 @@ public class RecentAppsManager {
             }
         }
 
-        // Add any active running processes
-        try {
-            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am != null) {
-                List<ActivityManager.RunningAppProcessInfo> running = am.getRunningAppProcesses();
-                if (running != null) {
-                    for (ActivityManager.RunningAppProcessInfo pi : running) {
-                        if (pi.pkgList != null) {
-                            for (String p : pi.pkgList) {
-                                if (isValidUserApp(p, context.getPackageName())) {
-                                    pkgs.add(p);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-
         HomeKeyService.forceStopAll(context, new ArrayList<>(pkgs));
 
         try {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit()
-                    .clear()
-                    .apply();
+            long now = System.currentTimeMillis();
+            SharedPreferences.Editor ed = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
+            ed.putString(KEY_HISTORY, "");
+            for (String p : pkgs) {
+                ed.putLong("closed_" + p, now);
+            }
+            ed.apply();
         } catch (Exception ignored) {}
     }
 
     private static boolean isValidUserApp(String pkg, String selfPackage) {
         if (pkg == null || pkg.isEmpty() || pkg.equals(selfPackage)) return false;
         if (SYSTEM_PACKAGES_FILTER.contains(pkg)) return false;
-        if (pkg.startsWith("com.android.internal")) return false;
+        if (pkg.equals("android")
+                || pkg.equals("com.android.settings")
+                || pkg.equals("com.android.tv.settings")
+                || pkg.equals("com.google.android.apps.tv.launcherx")
+                || pkg.equals("com.google.android.tvlauncher")
+                || pkg.equals("com.google.android.leanbacklauncher")
+                || pkg.startsWith("com.android.internal")
+                || pkg.startsWith("com.google.android.inputmethod")
+                || pkg.startsWith("com.android.inputmethod")) {
+            return false;
+        }
         return true;
     }
 }

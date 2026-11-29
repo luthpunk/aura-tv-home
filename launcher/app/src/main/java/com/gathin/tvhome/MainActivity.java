@@ -141,6 +141,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private boolean isHomeLongPressed = false;
+    private long lastHomeTapTimeMs = 0L;
+    private static final long DOUBLE_HOME_WINDOW_MS = 350L;
     private final Runnable longPressHomeRunnable = new Runnable() {
         @Override
         public void run() {
@@ -3613,6 +3615,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (code == KeyEvent.KEYCODE_APP_SWITCH) {
             return true; // Live apps disabled per request
         }
+        if (code == KeyEvent.KEYCODE_SETTINGS) {
+            // Reached only when TV firmware did not intercept KEYCODE_SETTINGS natively
+            // (e.g. STBs or devices with stock launcher/Quick Settings disabled via ADB).
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                open(systemIntent(Settings.ACTION_SETTINGS));
+            }
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_HOME || code == KeyEvent.KEYCODE_ALL_APPS) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 if (event.isLongPress() || (event.getFlags() & KeyEvent.FLAG_LONG_PRESS) != 0 || event.getRepeatCount() > 0) {
@@ -3634,12 +3644,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 handler.removeCallbacks(longPressHomeRunnable);
                 if (isHomeLongPressed) {
                     isHomeLongPressed = false;
+                    lastHomeTapTimeMs = 0L;
                     return true;
                 }
                 if (screensaverActive) {
                     dismissScreensaver();
+                    lastHomeTapTimeMs = 0L;
                     return true;
                 }
+                long now = android.os.SystemClock.uptimeMillis();
+                if (lastHomeTapTimeMs > 0L && (now - lastHomeTapTimeMs) <= DOUBLE_HOME_WINDOW_MS) {
+                    lastHomeTapTimeMs = 0L;
+                    HomeKeyService.openRecentAppsGlobal(this);
+                    return true;
+                }
+                lastHomeTapTimeMs = now;
                 if (cardPrompt != null) cardPrompt.dismiss();
                 if (openPopup != null) openPopup.dismiss();
                 closeAddAppSheet(false);
@@ -5765,6 +5784,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (t != null) t.setAlpha(1.0f);
             if (ic != null) ic.setAlpha(1.0f);
         }
+
+        addInputRow(rows, null, R.drawable.ic_home_settings, "Aplikasi Berjalan (Recent Apps)", -1, () -> {
+            SoundEffects.playSelect();
+            closeMenuAndFocusApp();
+            HomeKeyService.openRecentAppsGlobal(MainActivity.this);
+        });
 
         addInputRow(rows, null, R.drawable.ic_trash, "Bersihkan RAM Sekarang", -1, () -> {
             SoundEffects.playSelect();
@@ -8328,46 +8353,65 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void smartBoostTv() {
         new Thread(() -> {
             try {
-                // Tutup aplikasi pihak ketiga di latar belakang (Netflix, YouTube, Spotify, games, dll.)
+                // 0. Lepas playback/media session latar belakang (SmartTube, YouTube, Spotify, IPTV)
+                try {
+                    android.media.AudioManager audioMgr = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (audioMgr != null) {
+                        audioMgr.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP));
+                        audioMgr.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP));
+                        Thread.sleep(150L);
+                    }
+                } catch (Exception ignored) {}
+
+                // Tutup aplikasi pihak ketiga di latar belakang (SmartTube, Netflix, YouTube, Spotify, games, dll.)
                 ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
                 PackageManager pm = getPackageManager();
                 if (am != null) {
                     String myPkg = getPackageName();
 
-                    // 1. Target semua aplikasi pihak ketiga yang terpasang (efektif di Android 7 - 14+)
+                    // 1. Target khusus aplikasi yang tercatat di Recent Apps (force-stop via root bila tersedia + killBackground)
+                    for (String recentPkg : RecentAppsManager.getTrackedRecentPackages(this)) {
+                        if (recentPkg == null || recentPkg.equals(myPkg)) continue;
+                        am.killBackgroundProcesses(recentPkg);
+                        HomeKeyService.tryRootForceStop(recentPkg);
+                    }
+
+                    // 2. Target semua aplikasi pihak ketiga yang terpasang (+ YouTube TV)
                     if (pm != null) {
                         List<ApplicationInfo> installedApps = pm.getInstalledApplications(0);
                         if (installedApps != null) {
                             for (ApplicationInfo app : installedApps) {
                                 if (app.packageName == null || app.packageName.equals(myPkg)) continue;
-                                if (app.packageName.startsWith("android")
+                                boolean isYoutube = app.packageName.startsWith("com.google.android.youtube");
+                                if (!isYoutube && (app.packageName.startsWith("android")
                                         || app.packageName.startsWith("com.android.")
                                         || app.packageName.startsWith("com.google.android.")
                                         || app.packageName.startsWith("com.droidlogic.")
-                                        || app.packageName.startsWith("com.amlogic.")) {
+                                        || app.packageName.startsWith("com.amlogic."))) {
                                     continue;
                                 }
                                 boolean isSystem = (app.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
                                 boolean isUpdatedSystem = (app.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
-                                if (!isSystem || isUpdatedSystem) {
+                                if (isYoutube || !isSystem || isUpdatedSystem) {
                                     am.killBackgroundProcesses(app.packageName);
                                 }
                             }
                         }
                     }
 
-                    // 2. Fallback untuk proses yang dilaporkan sistem
+                    // 3. Fallback untuk proses yang dilaporkan sistem
                     List<ActivityManager.RunningAppProcessInfo> procs = am.getRunningAppProcesses();
                     if (procs != null) {
                         for (ActivityManager.RunningAppProcessInfo proc : procs) {
                             if (proc.pkgList != null) {
                                 for (String pkg : proc.pkgList) {
-                                    if (pkg != null && !pkg.equals(myPkg)
-                                            && !pkg.startsWith("android")
+                                    if (pkg == null || pkg.equals(myPkg)) continue;
+                                    boolean isYoutube = pkg.startsWith("com.google.android.youtube");
+                                    if (isYoutube || (!pkg.startsWith("android")
                                             && !pkg.startsWith("com.android.")
                                             && !pkg.startsWith("com.google.android.")
                                             && !pkg.startsWith("com.droidlogic.")
-                                            && !pkg.startsWith("com.amlogic.")) {
+                                            && !pkg.startsWith("com.amlogic."))) {
                                         am.killBackgroundProcesses(pkg);
                                     }
                                 }
@@ -9204,23 +9248,54 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         showToast(R.string.not_available);
     }
 
-    /** Switches to a passthrough input (HDMI, AV). The standard way is ACTION_VIEW on its channel URI,
-     *  which the Live TV app handles; where nothing takes that, the configured `input_action` is sent
-     *  with the same URI instead (XGIMI's HDMI player only answers com.xgimi.action.hdmiPlayer). */
-    private void openInput(String inputId) {
-        Uri uri = TvContract.buildChannelUriForPassthroughInput(inputId);
-        Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "vnd.android.cursor.item/channel")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            startActivity(view);
+    /** Switches to a passthrough input (HDMI, AV, or HDMI-CEC child like PlayStation).
+     *  Tries standard ACTION_VIEW(uri), explicit channel MIME types, configured input_action,
+     *  liveTvPkg-targeted view, and (for HDMI-CEC child devices) falls back to the physical
+     *  parent HDMI port ID before showing "Not available". */
+    private void openInput(String inputId, String parentId) {
+        SoundEffects.playSelect();
+        if (tryLaunchInputId(inputId)) return;
+        if (parentId != null && !parentId.isEmpty() && !parentId.equals(inputId)) {
+            if (tryLaunchInputId(parentId)) return;
+        }
+        if (!sourcePanelService.isEmpty()) {
+            openSourcePanel();
             return;
-        } catch (ActivityNotFoundException e) {
-            if (inputAction.isEmpty()) {
-                showToast(R.string.not_available);
-                return;
+        }
+        showToast(R.string.not_available);
+    }
+
+    private boolean tryLaunchInputId(String id) {
+        if (id == null || id.isEmpty()) return false;
+        Uri uri = TvContract.buildChannelUriForPassthroughInput(id);
+        List<Intent> candidates = new ArrayList<>();
+        // 1. Existing proven behavior first: explicit channel item MIME type
+        candidates.add(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, TvContract.Channels.CONTENT_ITEM_TYPE));
+        // 2. Fallback: standard Android TV / Google TV passthrough URI without forced MIME type
+        candidates.add(new Intent(Intent.ACTION_VIEW, uri));
+        // 3. Fallback: channel directory MIME type (some MediaTek / Realtek / AOSP Live TV apps)
+        candidates.add(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, TvContract.Channels.CONTENT_TYPE));
+        // 4. Configured OEM input_action (e.g. XGIMI)
+        if (!inputAction.isEmpty()) {
+            candidates.add(new Intent(inputAction, uri));
+            candidates.add(new Intent(inputAction).setDataAndType(uri, TvContract.Channels.CONTENT_ITEM_TYPE));
+        }
+        // 5. Targeted to configured Live TV package as last-resort direct match
+        if (!liveTvPkg.isEmpty()) {
+            candidates.add(new Intent(Intent.ACTION_VIEW, uri).setPackage(liveTvPkg));
+            candidates.add(new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, TvContract.Channels.CONTENT_ITEM_TYPE)
+                    .setPackage(liveTvPkg));
+        }
+        for (Intent intent : candidates) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(intent);
+                return true;
+            } catch (RuntimeException ignored) {
             }
         }
-        open(new Intent(inputAction).setDataAndType(uri, "vnd.android.cursor.item/channel"));
+        return false;
     }
 
     private View appDrawerOverlay;
@@ -10164,10 +10239,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 boolean hdmi = info.getType() == TvInputInfo.TYPE_HDMI;
                 if (hdmi && !label.toUpperCase(Locale.ROOT).contains("HDMI")) label = "HDMI " + label;
                 final String id = info.getId();
+                final String parentId = info.getParentId();
                 int state = hdmi && hdmiStateBogus ? -1 : tim.getInputState(id);
                 if (!hdmi) sawNonHdmi = true;
                 addInputRow(rows, close, hdmi ? R.drawable.ic_hdmi : R.drawable.ic_av, label, state,
-                        () -> openInput(id));
+                        () -> openInput(id, parentId));
             }
         }
         // Nothing to list where there is no TvInputManager: the TV's own source panel switches inputs.
