@@ -1045,10 +1045,10 @@
                 android:clickable="true"
                 android:descendantFocusability="blocksDescendants"
                 android:background="@drawable/weather_pill_bg"
-                android:paddingStart="13dp"
-                android:paddingEnd="13dp"
-                android:paddingTop="9dp"
-                android:paddingBottom="9dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:visibility="gone">
@@ -1102,275 +1102,193 @@
                     android:layout_marginBottom="5dp"
                     android:background="#22FFFFFF" />
 
-                <!-- Model 1: Pinned Hero Match Spotlight (stays pinned cleanly when expanding!) -->
-                <LinearLayout
-                    android:id="@+id/footballHeroBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="5dp"
-                    android:paddingStart="9dp"
-                    android:paddingEnd="9dp"
-                    android:paddingTop="5dp"
-                    android:paddingBottom="6dp"
-                    android:orientation="vertical"
-                    android:gravity="center_horizontal">
-
-                    <TextView
-                        android:id="@+id/footballRow1League"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="3dp"
-                        android:text="UEFA CHAMPIONS LEAGUE"
-                        android:textColor="#FF38BDF8"
-                        android:textSize="8.5sp"
-                        android:fontFamily="@font/outfit"
-                        android:fontVariationSettings="'wght' 700"
-                        android:letterSpacing="0.06"
-                        android:textAllCaps="true"
-                        android:includeFontPadding="false"
-                        android:singleLine="true"
-                        android:ellipsize="end" />
-
-                    <!-- Match 1 (Hero Live / Nearest Fixture) -->
-                    <LinearLayout
-                        android:id="@+id/footballRow1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/footballRow1Home"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="end|center_vertical"
-                            android:text="Arsenal"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="12.5sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 700"
-                            android:includeFontPadding="false"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
-
-                        <TextView
-                            android:id="@+id/footballRow1Time"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="64dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_marginEnd="6dp"
-                            android:paddingStart="7dp"
-                            android:paddingEnd="7dp"
-                            android:paddingTop="2.5dp"
-                            android:paddingBottom="2.5dp"
-                            android:gravity="center"
-                            android:text="21:00"
-                            android:textColor="#FFA726"
-                            android:textSize="10.5sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 700"
-                            android:textStyle="bold"
-                            android:includeFontPadding="false"
-                            android:singleLine="true" />
-
-                        <TextView
-                            android:id="@+id/footballRow1Away"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="start|center_vertical"
-                            android:text="Chelsea"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="12.5sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 700"
-                            android:includeFontPadding="false"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Mini Rows Container (Match 2 & 3 with compact league tags) -->
+                <!-- Opsi A: Single Clean Well with 2 Spacious Match Slots (subtle league caption + full-width teams) -->
                 <LinearLayout
                     android:id="@+id/footballRowsContainer"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
                     android:orientation="vertical"
                     android:gravity="center">
 
-                    <!-- Match 2 -->
+                    <!-- Match Slot 1 -->
+                    <LinearLayout
+                        android:id="@+id/footballRow1"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/footballRow1League"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="3dp"
+                            android:text="UEFA CHAMPIONS LEAGUE"
+                            android:textColor="#B8FFFFFF"
+                            android:textSize="8.5sp"
+                            android:fontFamily="@font/outfit"
+                            android:fontVariationSettings="'wght' 600"
+                            android:letterSpacing="0.06"
+                            android:textAllCaps="true"
+                            android:includeFontPadding="false"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/footballRow1Home"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="end|center_vertical"
+                                android:text="Real Madrid"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="12.5sp"
+                                android:fontFamily="@font/outfit"
+                                android:fontVariationSettings="'wght' 650"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:ellipsize="end" />
+
+                            <TextView
+                                android:id="@+id/footballRow1Time"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="64dp"
+                                android:layout_marginStart="7dp"
+                                android:layout_marginEnd="7dp"
+                                android:paddingStart="7dp"
+                                android:paddingEnd="7dp"
+                                android:paddingTop="2dp"
+                                android:paddingBottom="2dp"
+                                android:gravity="center"
+                                android:text="03:00"
+                                android:textColor="#FFA726"
+                                android:textSize="10.5sp"
+                                android:fontFamily="@font/outfit"
+                                android:fontVariationSettings="'wght' 700"
+                                android:textStyle="bold"
+                                android:includeFontPadding="false"
+                                android:singleLine="true" />
+
+                            <TextView
+                                android:id="@+id/footballRow1Away"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="start|center_vertical"
+                                android:text="Man City"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="12.5sp"
+                                android:fontFamily="@font/outfit"
+                                android:fontVariationSettings="'wght' 650"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:ellipsize="end" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/footballDiv1"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="2dp"
+                        android:background="#1AFFFFFF" />
+
+                    <!-- Match Slot 2 -->
                     <LinearLayout
                         android:id="@+id/footballRow2"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:gravity="center"
+                        android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/footballRow2League"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minWidth="36dp"
-                            android:layout_marginEnd="6dp"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="4dp"
-                            android:paddingTop="1.5dp"
-                            android:paddingBottom="1.5dp"
-                            android:gravity="center"
-                            android:text="EPL"
-                            android:textColor="#CCFFFFFF"
-                            android:textSize="7.5sp"
+                            android:layout_marginBottom="3dp"
+                            android:text="LA LIGA"
+                            android:textColor="#B8FFFFFF"
+                            android:textSize="8.5sp"
                             android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 700"
+                            android:fontVariationSettings="'wght' 600"
+                            android:letterSpacing="0.06"
                             android:textAllCaps="true"
                             android:includeFontPadding="false"
-                            android:singleLine="true" />
-
-                        <TextView
-                            android:id="@+id/footballRow2Home"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="end|center_vertical"
-                            android:text="Liverpool"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="11sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 600"
-                            android:includeFontPadding="false"
                             android:singleLine="true"
                             android:ellipsize="end" />
 
-                        <TextView
-                            android:id="@+id/footballRow2Time"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:minWidth="52dp"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginEnd="5dp"
-                            android:paddingStart="5dp"
-                            android:paddingEnd="5dp"
-                            android:paddingTop="1.5dp"
-                            android:paddingBottom="1.5dp"
-                            android:gravity="center"
-                            android:text="23:30"
-                            android:textColor="#FFA726"
-                            android:textSize="9.5sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 700"
-                            android:textStyle="bold"
-                            android:includeFontPadding="false"
-                            android:singleLine="true" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/footballRow2Away"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="start|center_vertical"
-                            android:text="Man City"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="11sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 600"
-                            android:includeFontPadding="false"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
-                    </LinearLayout>
+                            <TextView
+                                android:id="@+id/footballRow2Home"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="end|center_vertical"
+                                android:text="Real Madrid"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="12.5sp"
+                                android:fontFamily="@font/outfit"
+                                android:fontVariationSettings="'wght' 650"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:ellipsize="end" />
 
-                    <View
-                        android:id="@+id/footballDiv2"
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="#1AFFFFFF" />
+                            <TextView
+                                android:id="@+id/footballRow2Time"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="64dp"
+                                android:layout_marginStart="7dp"
+                                android:layout_marginEnd="7dp"
+                                android:paddingStart="7dp"
+                                android:paddingEnd="7dp"
+                                android:paddingTop="2dp"
+                                android:paddingBottom="2dp"
+                                android:gravity="center"
+                                android:text="Min 02:00"
+                                android:textColor="#FFA726"
+                                android:textSize="10.5sp"
+                                android:fontFamily="@font/outfit"
+                                android:fontVariationSettings="'wght' 700"
+                                android:textStyle="bold"
+                                android:includeFontPadding="false"
+                                android:singleLine="true" />
 
-                    <!-- Match 3 -->
-                    <LinearLayout
-                        android:id="@+id/footballRow3"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/footballRow3League"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="36dp"
-                            android:layout_marginEnd="6dp"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="4dp"
-                            android:paddingTop="1.5dp"
-                            android:paddingBottom="1.5dp"
-                            android:gravity="center"
-                            android:text="UCL"
-                            android:textColor="#CCFFFFFF"
-                            android:textSize="7.5sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 700"
-                            android:textAllCaps="true"
-                            android:includeFontPadding="false"
-                            android:singleLine="true" />
-
-                        <TextView
-                            android:id="@+id/footballRow3Home"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="end|center_vertical"
-                            android:text="Man United"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="11sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 600"
-                            android:includeFontPadding="false"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
-
-                        <TextView
-                            android:id="@+id/footballRow3Time"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="52dp"
-                            android:layout_marginStart="5dp"
-                            android:layout_marginEnd="5dp"
-                            android:paddingStart="5dp"
-                            android:paddingEnd="5dp"
-                            android:paddingTop="1.5dp"
-                            android:paddingBottom="1.5dp"
-                            android:gravity="center"
-                            android:text="Minggu"
-                            android:textColor="#FFA726"
-                            android:textSize="9.5sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 700"
-                            android:textStyle="bold"
-                            android:includeFontPadding="false"
-                            android:singleLine="true" />
-
-                        <TextView
-                            android:id="@+id/footballRow3Away"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="start|center_vertical"
-                            android:text="Tottenham"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="11sp"
-                            android:fontFamily="@font/outfit"
-                            android:fontVariationSettings="'wght' 600"
-                            android:includeFontPadding="false"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            <TextView
+                                android:id="@+id/footballRow2Away"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="start|center_vertical"
+                                android:text="Sevilla"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="12.5sp"
+                                android:fontFamily="@font/outfit"
+                                android:fontVariationSettings="'wght' 650"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:ellipsize="end" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 

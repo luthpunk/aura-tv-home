@@ -339,6 +339,22 @@ public final class FootballScheduleManager {
         return out;
     }
 
+    private static int clubLeaguePriority(String slug, String name) {
+        String s = slug == null ? "" : slug.toLowerCase(Locale.ROOT);
+        String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        // Deprioritize women's, youth, B/II reserve squads
+        if (s.contains(".w") || s.contains("women") || s.endsWith("w")
+                || n.contains("women") || n.contains("femeni") || n.contains("femenino")
+                || n.endsWith(" ii") || n.endsWith(" b") || n.contains(" u19") || n.contains(" u21") || n.contains(" u23")) {
+            return 100;
+        }
+        if (s.equals("eng.1") || s.equals("esp.1") || s.equals("ita.1") || s.equals("ger.1") || s.equals("fra.1")) return 1;
+        if (s.equals("ksa.1") || s.equals("ned.1") || s.equals("por.1") || s.equals("tur.1") || s.equals("usa.1")) return 2;
+        if (s.equals("eng.2") || s.equals("bra.1") || s.equals("arg.1") || s.equals("mex.1") || s.equals("jpn.1") || s.equals("idn.1")) return 3;
+        if (s.startsWith("fifa.") || s.startsWith("uefa.") || s.startsWith("afc.")) return 4;
+        return 10;
+    }
+
     public static void searchClubsAsync(String query, ClubSearchCallback callback) {
         if (callback == null) return;
         final String trimmed = query == null ? "" : query.trim();
@@ -351,28 +367,29 @@ public final class FootballScheduleManager {
         }
         new Thread(() -> {
             List<ClubOption> results = new ArrayList<>();
-            Set<String> seen = new HashSet<>();
+            Set<String> seenNames = new HashSet<>();
             String qLower = trimmed.toLowerCase(Locale.ROOT);
 
             // 1. Local Indonesian Liga 1 clubs match first
             for (String[] c : IDN_CLUBS) {
                 if (c[0].toLowerCase(Locale.ROOT).contains(qLower) || c[1].toLowerCase(Locale.ROOT).contains(qLower)) {
-                    String code = PREFIX_IDN_TEAM + c[0];
-                    if (seen.add(code)) {
-                        results.add(new ClubOption(code, c[1], "Liga 1 Indonesia"));
+                    String norm = c[1].trim().toLowerCase(Locale.ROOT);
+                    if (seenNames.add(norm)) {
+                        results.add(new ClubOption(PREFIX_IDN_TEAM + c[0], c[1], ""));
                     }
                 }
             }
 
-            // 2. ESPN Global Soccer Team Search API (thousands of clubs & national teams)
+            // 2. ESPN Global Soccer Team Search API — sort main men's top-flight teams first & deduplicate by club name
             try {
                 String encoded = java.net.URLEncoder.encode(trimmed, "UTF-8");
-                String url = "https://site.web.api.espn.com/apis/common/v3/search?query=" + encoded + "&limit=12&type=team&sport=soccer";
+                String url = "https://site.web.api.espn.com/apis/common/v3/search?query=" + encoded + "&limit=18&type=team&sport=soccer";
                 String body = httpGetString(url, false);
                 if (body != null) {
                     JSONObject root = new JSONObject(body);
                     JSONArray items = root.optJSONArray("items");
                     if (items != null) {
+                        List<Object[]> candidates = new ArrayList<>();
                         for (int i = 0; i < items.length(); i++) {
                             JSONObject obj = items.optJSONObject(i);
                             if (obj == null) continue;
@@ -380,10 +397,26 @@ public final class FootballScheduleManager {
                             String name = obj.optString("displayName", obj.optString("name", "")).trim();
                             if (id.isEmpty() || name.isEmpty()) continue;
                             String slug = obj.optString("defaultLeagueSlug", obj.optString("league", ""));
-                            String sub = resolveSlugLabel(slug);
-                            String code = PREFIX_TEAM + id + ":" + name;
-                            if (seen.add("espn_" + id)) {
-                                results.add(new ClubOption(code, name, sub));
+                            int prio = clubLeaguePriority(slug, name);
+                            candidates.add(new Object[]{prio, i, id, name});
+                        }
+                        Collections.sort(candidates, (a, b) -> {
+                            int cmp = Integer.compare((Integer) a[0], (Integer) b[0]);
+                            return cmp != 0 ? cmp : Integer.compare((Integer) a[1], (Integer) b[1]);
+                        });
+                        for (Object[] c : candidates) {
+                            int prio = (Integer) c[0];
+                            String id = (String) c[2];
+                            String name = (String) c[3];
+                            // Skip women's / reserve squads unless user explicitly typed "women" / "ii" / "u21"
+                            if (prio >= 100 && !qLower.contains("women") && !qLower.contains("wanita")
+                                    && !qLower.contains("u19") && !qLower.contains("u21") && !qLower.contains("u23")) {
+                                continue;
+                            }
+                            String norm = name.toLowerCase(Locale.ROOT);
+                            if (seenNames.add(norm)) {
+                                results.add(new ClubOption(PREFIX_TEAM + id + ":" + name, name, ""));
+                                if (results.size() >= 12) break;
                             }
                         }
                     }
@@ -395,9 +428,9 @@ public final class FootballScheduleManager {
             // 3. Fallback to popular clubs local filter if network returned nothing
             if (results.isEmpty()) {
                 for (ClubOption c : POPULAR_CLUBS) {
-                    if (c.name.toLowerCase(Locale.ROOT).contains(qLower)
-                            || c.subtitle.toLowerCase(Locale.ROOT).contains(qLower)) {
-                        results.add(c);
+                    String norm = c.name.toLowerCase(Locale.ROOT);
+                    if (norm.contains(qLower) && seenNames.add(norm)) {
+                        results.add(new ClubOption(c.filterCode, c.name, ""));
                     }
                 }
             }
