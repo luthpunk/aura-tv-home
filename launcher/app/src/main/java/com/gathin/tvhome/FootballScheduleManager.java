@@ -42,6 +42,8 @@ import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLSocket;
@@ -68,6 +70,7 @@ public final class FootballScheduleManager {
     public static final String LEAGUE_SERIEA = "ita.1";
     public static final String LEAGUE_BUNDESLIGA = "ger.1";
     public static final String LEAGUE_IDN = "idn.1";
+    public static final String LEAGUE_IDN2 = "idn.2";
     public static final String LEAGUE_UEFA = "uefa";
 
     public static final String PREFIX_TEAM = "team:";
@@ -115,7 +118,8 @@ public final class FootballScheduleManager {
             new LeagueOption("ita.1", "🇮🇹 Serie A (Italia)", "Serie A", "SERIE A", "italy/serie-a", "italia italy serie a"),
             new LeagueOption("ger.1", "🇩🇪 Bundesliga (Jerman)", "Bundesliga", "BUNDESLIGA", "germany/bundesliga", "jerman germany bundesliga"),
             new LeagueOption("fra.1", "🇫🇷 Ligue 1 (Prancis)", "Ligue 1", "LIGUE 1", "france/ligue-1", "prancis france ligue 1"),
-            new LeagueOption("idn.1", "🇮🇩 Liga 1 Indonesia", "Liga 1 Indonesia", "LIGA 1", "indonesia/super-league", "indonesia bri liga 1 super league"),
+            new LeagueOption("idn.1", "🇮🇩 Liga 1 Indonesia (Super League)", "Liga 1 Indonesia", "LIGA 1", "indonesia/super-league", "indonesia bri liga 1 super league"),
+            new LeagueOption("idn.2", "🇮🇩 Liga 2 Indonesia (Championship)", "Liga 2 Indonesia", "LIGA 2", null, "indonesia liga 2 pegadaian championship persipura psbs"),
             new LeagueOption("uefa.europa", "🟠 UEFA Europa League", "Europa League", "UEL", "europa-league/league-stage", "uel europa league eropa uefa"),
             new LeagueOption("uefa.europa.conf", "🟢 UEFA Conference League", "Conference League", "UECL", null, "uecl conference league eropa uefa"),
             new LeagueOption("eng.fa", "🏆 FA Cup (Inggris)", "FA Cup", "FA CUP", null, "inggris england fa cup piala"),
@@ -160,35 +164,65 @@ public final class FootballScheduleManager {
             new ClubOption("team:4895:Timnas Indonesia", "Timnas Indonesia", "Internasional • AFC / FIFA"),
             new ClubOption("idn_team:Persib", "Persib Bandung", "Liga 1 Indonesia"),
             new ClubOption("idn_team:Persija", "Persija Jakarta", "Liga 1 Indonesia"),
-            new ClubOption("idn_team:Persebaya", "Persebaya Surabaya", "Liga 1 Indonesia")
+            new ClubOption("idn_team:Persebaya", "Persebaya Surabaya", "Liga 1 Indonesia"),
+            new ClubOption("idn_team:Arema", "Arema FC", "Liga 1 Indonesia"),
+            new ClubOption("idn_team:Borneo", "Borneo FC", "Liga 1 Indonesia"),
+            new ClubOption("idn_team:Persipura", "Persipura Jayapura", "Liga 2 Indonesia"),
+            new ClubOption("idn_team:PSBS", "PSBS Biak", "Liga 2 Indonesia")
     };
 
+    // Format: {key, displayName, tier ("1"=BRI Super League, "2"=Pegadaian Championship), ileagueSlug, extraKeywords}
     private static final String[][] IDN_CLUBS = {
-            {"Persib", "Persib Bandung"},
-            {"Persija", "Persija Jakarta"},
-            {"Persebaya", "Persebaya Surabaya"},
-            {"Bali United", "Bali United"},
-            {"Arema", "Arema FC"},
-            {"PSM", "PSM Makassar"},
-            {"Borneo", "Borneo FC"},
-            {"Madura United", "Madura United"},
-            {"Dewa United", "Dewa United"},
-            {"PSIS", "PSIS Semarang"},
-            {"Persik", "Persik Kediri"},
-            {"Persis", "Persis Solo"},
-            {"Malut United", "Malut United"},
-            {"PSS", "PSS Sleman"},
-            {"Barito", "Barito Putera"},
-            {"Semen Padang", "Semen Padang"},
-            {"PSBS", "PSBS Biak"},
-            {"Persita", "Persita Tangerang"}
+            // Liga 1 Indonesia (BRI Super League 2026-27 — 18 klub)
+            {"Persib", "Persib Bandung", "1", "persib_bandung", "maung bandung"},
+            {"Persija", "Persija Jakarta", "1", "persija_jakarta", "macan kemayoran"},
+            {"Persebaya", "Persebaya Surabaya", "1", "persebaya_surabaya", "bajul ijo bonek"},
+            {"Arema", "Arema FC", "1", "arema_fc", "singo edan malang"},
+            {"Bali United", "Bali United", "1", "bali_united_fc", "serdadu tridatu"},
+            {"Borneo", "Borneo FC", "1", "borneo_fc_samarinda", "pesut etam samarinda"},
+            {"PSM", "PSM Makassar", "1", "psm_makassar", "juku eja"},
+            {"Persik", "Persik Kediri", "1", "persik_kediri", "macan putih"},
+            {"Madura United", "Madura United", "1", "madura_united_fc", "laskar sape kerrab"},
+            {"Dewa United", "Dewa United", "1", "dewa_united_banten_fc", "banten"},
+            {"Persita", "Persita Tangerang", "1", "persita", "pendekar cisadane"},
+            {"PSIM", "PSIM Yogyakarta", "1", "psim_yogyakarta", "laskar mataram jogja"},
+            {"PSS", "PSS Sleman", "1", "pss_sleman_", "super elja"},
+            {"Persijap", "Persijap Jepara", "1", "persijap_jepara", "laskar kalinyamat"},
+            {"Bhayangkara", "Bhayangkara FC", "1", "bhayangkara_lampung_fc", "lampung presisi"},
+            {"Java United", "Java United FC", "1", "java_united_fc", "malut united"},
+            {"Garudayaksa", "Garudayaksa FC", "1", "garudayaksa_fc", "garuda"},
+            {"Isenmulang", "Isenmulang Kalteng", "1", "isenmulang_kalteng_fc", "kalteng putra"},
+            // Liga 2 Indonesia (Pegadaian Championship 2026-27 — 20 klub)
+            {"Persipura", "Persipura Jayapura", "2", "persipura_jayapura", "mutiara hitam papua"},
+            {"PSBS", "PSBS Biak", "2", "psbs_biak", "badai pasifik papua numfor"},
+            {"Persis", "Persis Solo", "2", "persis_solo", "laskar sambernyawa"},
+            {"PSIS", "PSIS Semarang", "2", "psis_semarang", "mahesa jenar"},
+            {"Semen Padang", "Semen Padang FC", "2", "semen_padang_fc", "kabau sirah"},
+            {"Barito", "PS Barito Putera", "2", "ps_barito_putera", "laskar antasari banjarmasin"},
+            {"PSMS", "PSMS Medan", "2", "psms_medan", "ayam kinantan"},
+            {"Persela", "Persela Lamongan", "2", "persela_lamongan_", "laskar joko tingkir"},
+            {"Deltras", "Deltras FC", "2", "deltras_fc", "sidoarjo the lobster"},
+            {"Persiraja", "Persiraja Banda Aceh", "2", "persiraja_banda_aceh", "laskar rencong"},
+            {"Persiba", "Persiba Balikpapan", "2", "persiba_balikpapan", "beruang madu"},
+            {"PSPS", "PSPS Pekanbaru", "2", "psps_pekanbaru", "askar bertuah riau"},
+            {"RANS", "RANS Nusantara FC", "2", "rans_nusantara_fc", "rans"},
+            {"Kendal Tornado", "Kendal Tornado FC", "2", "kendal_tornado_fc", "tornado kendal"},
+            {"Adhyaksa", "Adhyaksa FC Bekasi", "2", "adhyaksa_fc_bekasi", "bekasi"},
+            {"Sumsel United", "Sumsel United", "2", "sumsel_united", "palembang sumsel"},
+            {"Persiku", "Persiku Kudus", "2", "persiku_kudus", "macan muria"},
+            {"Persikad", "Persikad", "2", "persikad", "depok"},
+            {"PSGC", "PSGC Ciamis", "2", "psgc_ciamis", "ciamis"},
+            {"De Red", "De Red FC", "2", "de_red_fc", "dered"}
     };
 
     private static final String KEY_MODE = "widget_mode";
     private static final String KEY_LEAGUE_FILTER = "league_filter";
-    private static final String KEY_CACHE_JSON = "cached_events_json_v4";
-    private static final String KEY_CACHE_LEAGUE = "cached_league_v4";
-    private static final String KEY_LAST_UPDATE = "last_update_ts_v4";
+    private static final String KEY_CACHE_JSON = "cached_events_json_v5";
+    private static final String KEY_CACHE_LEAGUE = "cached_league_v5";
+    private static final String KEY_LAST_UPDATE = "last_update_ts_v5";
+    private static volatile String sILeagueL1Slug = "BRI_SUPER_LEAGUE_2026-27";
+    private static volatile String sILeagueL2Slug = "PEGADAIAN_CHAMPIONSHIP_2026-27";
+    private static volatile long sILeagueSlugCheckedMs = 0L;
 
     // Lightweight 64-slot crest cache + 2-thread loader (zero main-thread I/O)
     private static final LruCache<String, Bitmap> sCrestMemCache = new LruCache<>(64);
@@ -397,11 +431,15 @@ public final class FootballScheduleManager {
             Set<String> seenNames = new HashSet<>();
             String qLower = trimmed.toLowerCase(Locale.ROOT);
 
-            // 1. Local Indonesian Liga 1 clubs match first
+            // 1. Local Indonesian Liga 1 & Liga 2 clubs match first (so official ileague.id data takes priority over stale ESPN idn.1)
             for (String[] c : IDN_CLUBS) {
-                if (c[0].toLowerCase(Locale.ROOT).contains(qLower) || c[1].toLowerCase(Locale.ROOT).contains(qLower)) {
-                    String norm = c[1].trim().toLowerCase(Locale.ROOT);
+                String k0 = c[0].toLowerCase(Locale.ROOT);
+                String k1 = c[1].toLowerCase(Locale.ROOT);
+                String k4 = c.length > 4 ? c[4].toLowerCase(Locale.ROOT) : "";
+                if (k0.contains(qLower) || k1.contains(qLower) || k4.contains(qLower)) {
+                    String norm = k1.trim();
                     if (seenNames.add(norm)) {
+                        seenNames.add(k0.trim());
                         results.add(new ClubOption(PREFIX_IDN_TEAM + c[0], c[1], ""));
                     }
                 }
@@ -564,30 +602,31 @@ public final class FootballScheduleManager {
             int sep = rest.indexOf(':');
             String teamId = sep >= 0 ? rest.substring(0, sep) : rest;
             String teamName = (sep >= 0 && sep + 1 < rest.length()) ? rest.substring(sep + 1) : "Klub";
-            return fetchTeamScheduleFromEspn(teamId, teamName, 12);
+            List<MatchItem> espn = fetchTeamScheduleFromEspn(teamId, teamName, 12);
+            if (!espn.isEmpty()) return espn;
+            // Fallback for previously saved Indonesian clubs via ESPN ID (e.g. PSBS Biak)
+            String[] idnClub = findIdnClub(teamName);
+            if (idnClub != null) {
+                return fetchIndonesianClubSchedule(idnClub[0], 12);
+            }
+            return espn;
         }
         if (filter != null && filter.startsWith(PREFIX_IDN_TEAM)) {
-            String key = filter.substring(PREFIX_IDN_TEAM.length()).toLowerCase(Locale.ROOT);
-            List<MatchItem> idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 200);
-            if (idn.isEmpty()) {
-                idn = fetchLeagueFromEspn("idn.1", "Liga 1 Indonesia", "LIGA 1", 200);
-            }
-            List<MatchItem> filtered = new ArrayList<>();
-            for (MatchItem m : idn) {
-                if (m.homeTeam.toLowerCase(Locale.ROOT).contains(key)
-                        || m.awayTeam.toLowerCase(Locale.ROOT).contains(key)) {
-                    filtered.add(m);
-                    if (filtered.size() >= 12) break;
-                }
-            }
-            return filtered;
+            String key = filter.substring(PREFIX_IDN_TEAM.length());
+            return fetchIndonesianClubSchedule(key, 12);
         }
         if (LEAGUE_IDN.equals(filter)) {
-            List<MatchItem> idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 12);
+            List<MatchItem> idn = fetchILeagueCompetition("1", "Liga 1 Indonesia", "LIGA 1", 12);
+            if (idn.isEmpty()) {
+                idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 12);
+            }
             if (idn.isEmpty()) {
                 idn = fetchLeagueFromEspn("idn.1", "Liga 1 Indonesia", "LIGA 1", 12);
             }
             return idn;
+        }
+        if (LEAGUE_IDN2.equals(filter)) {
+            return fetchILeagueCompetition("2", "Liga 2 Indonesia", "LIGA 2", 12);
         }
         if (LEAGUE_UEFA.equals(filter)) {
             List<MatchItem> uefa = fetchLeagueFromEspn("uefa.nations", "UEFA Nations League", "UEFA", 12);
@@ -633,7 +672,10 @@ public final class FootballScheduleManager {
         }
 
         // Also include Liga 1 Indonesia upcoming fixtures
-        List<MatchItem> idnItems = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 3);
+        List<MatchItem> idnItems = fetchILeagueCompetition("1", "Liga 1 Indonesia", "LIGA 1", 3);
+        if (idnItems.isEmpty()) {
+            idnItems = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 3);
+        }
         for (MatchItem m : idnItems) {
             String key = (m.homeTeam + "_" + m.awayTeam).toLowerCase(Locale.ROOT);
             if (seenIds.add(key)) combined.add(m);
@@ -717,35 +759,364 @@ public final class FootballScheduleManager {
     private static List<MatchItem> fetchTeamScheduleFromEspn(String teamId, String teamName, int limit) {
         List<MatchItem> upcomingAndLive = new ArrayList<>();
         List<MatchItem> recentFinished = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
         long now = System.currentTimeMillis();
         try {
-            String url = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/" + teamId + "/schedule";
-            String body = httpGetString(url, false);
-            if (body != null) {
-                parseEspnScoreboardJson(body, teamName, "CLUB", now, upcomingAndLive, recentFinished);
+            // 1. Fetch upcoming & live fixtures across ALL competitions (?fixture=true is required by ESPN API)
+            String fixturesUrl = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/" + teamId + "/schedule?fixture=true";
+            String fixturesBody = httpGetString(fixturesUrl, false);
+            if (fixturesBody != null) {
+                List<MatchItem> tmpUp = new ArrayList<>();
+                List<MatchItem> tmpFin = new ArrayList<>();
+                parseEspnScoreboardJson(fixturesBody, teamName, "CLUB", now, tmpUp, tmpFin);
+                for (MatchItem m : tmpUp) {
+                    if (seenIds.add(m.id)) upcomingAndLive.add(m);
+                }
+                for (MatchItem m : tmpFin) {
+                    if (seenIds.add(m.id)) recentFinished.add(m);
+                }
+            }
+
+            // 2. Also check default /schedule for any currently LIVE match (or fallback results when off-season)
+            String resultsUrl = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/" + teamId + "/schedule";
+            String resultsBody = httpGetString(resultsUrl, false);
+            if (resultsBody != null) {
+                List<MatchItem> tmpUp = new ArrayList<>();
+                List<MatchItem> tmpFin = new ArrayList<>();
+                parseEspnScoreboardJson(resultsBody, teamName, "CLUB", now, tmpUp, tmpFin);
+                for (MatchItem m : tmpUp) {
+                    if (seenIds.add(m.id)) upcomingAndLive.add(m);
+                }
+                for (MatchItem m : tmpFin) {
+                    if (seenIds.add(m.id)) recentFinished.add(m);
+                }
             }
         } catch (Exception e) {
             Log.w(TAG, "ESPN team schedule fetch failed for " + teamId + ": " + e.getMessage());
         }
-        // Sort upcoming nearest-first; sort finished newest-first so latest results appear cleanly
+
+        // Prioritize LIVE first, then nearest upcoming matches; only show finished matches if no upcoming fixtures exist
         Collections.sort(upcomingAndLive, (a, b) -> {
             if (a.isLive != b.isLive) return a.isLive ? -1 : 1;
             return Long.compare(a.timestamp, b.timestamp);
         });
+        if (!upcomingAndLive.isEmpty()) {
+            return upcomingAndLive.size() > limit
+                    ? new ArrayList<>(upcomingAndLive.subList(0, limit))
+                    : upcomingAndLive;
+        }
         Collections.sort(recentFinished, (a, b) -> Long.compare(b.timestamp, a.timestamp));
+        int finCap = Math.min(limit, 5);
+        return recentFinished.size() > finCap
+                ? new ArrayList<>(recentFinished.subList(0, finCap))
+                : recentFinished;
+    }
 
-        List<MatchItem> combined = new ArrayList<>();
-        for (MatchItem m : upcomingAndLive) {
-            combined.add(m);
-            if (combined.size() >= Math.max(1, limit - 3)) break;
+    private static String[] findIdnClub(String query) {
+        if (query == null || query.trim().isEmpty()) return null;
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        for (String[] c : IDN_CLUBS) {
+            if (c[0].equalsIgnoreCase(q) || c[1].equalsIgnoreCase(q)) return c;
         }
-        int addedFinished = 0;
-        for (MatchItem m : recentFinished) {
-            if (combined.size() >= limit || addedFinished >= 3) break;
-            combined.add(m);
-            addedFinished++;
+        for (String[] c : IDN_CLUBS) {
+            String k0 = c[0].toLowerCase(Locale.ROOT);
+            String k1 = c[1].toLowerCase(Locale.ROOT);
+            String k4 = c.length > 4 ? c[4].toLowerCase(Locale.ROOT) : "";
+            if (q.contains(k0) || k0.contains(q) || q.contains(k1) || k1.contains(q) || k4.contains(q)) {
+                return c;
+            }
         }
-        return combined;
+        return null;
+    }
+
+    private static List<MatchItem> fetchIndonesianClubSchedule(String key, int limit) {
+        String[] club = findIdnClub(key);
+        if (club != null) {
+            discoverILeagueSeasonSlugs();
+            boolean isLiga2 = "2".equals(club[2]);
+            String compSlug = isLiga2 ? sILeagueL2Slug : sILeagueL1Slug;
+            String leagueName = isLiga2 ? "Liga 2 Indonesia" : "Liga 1 Indonesia";
+            String leagueCode = isLiga2 ? "LIGA 2" : "LIGA 1";
+            String clubSlug = club[3];
+
+            List<MatchItem> matches = fetchILeagueClubSchedule(compSlug, clubSlug, leagueName, leagueCode, limit);
+            if (!matches.isEmpty()) {
+                return matches;
+            }
+        }
+        // Fallback to LiveScore / ESPN for Liga 1
+        String qLower = key != null ? key.toLowerCase(Locale.ROOT) : "";
+        List<MatchItem> idn = fetchStageFromLiveScore("indonesia/super-league", "Liga 1 Indonesia", "LIGA 1", 200);
+        if (idn.isEmpty()) {
+            idn = fetchLeagueFromEspn("idn.1", "Liga 1 Indonesia", "LIGA 1", 200);
+        }
+        List<MatchItem> filtered = new ArrayList<>();
+        for (MatchItem m : idn) {
+            if (m.homeTeam.toLowerCase(Locale.ROOT).contains(qLower)
+                    || m.awayTeam.toLowerCase(Locale.ROOT).contains(qLower)) {
+                filtered.add(m);
+                if (filtered.size() >= limit) break;
+            }
+        }
+        return filtered;
+    }
+
+    /**
+     * Auto-discovers active PT LIB / I-League season slugs from https://ileague.id/ (cached 6 hours)
+     * so Liga 1 (BRI Super League) and Liga 2 (Pegadaian Championship) keep working across seasons.
+     */
+    private static void discoverILeagueSeasonSlugs() {
+        long now = System.currentTimeMillis();
+        if (now - sILeagueSlugCheckedMs < 6 * 3600_000L) return;
+        sILeagueSlugCheckedMs = now;
+        try {
+            String html = httpGetString("https://ileague.id/", false);
+            if (html == null || html.isEmpty()) return;
+            Matcher m1 = Pattern.compile("(BRI_SUPER_LEAGUE_\\d{4}-\\d{2})").matcher(html);
+            if (m1.find()) sILeagueL1Slug = m1.group(1);
+            Matcher m2 = Pattern.compile("(PEGADAIAN_CHAMPIONSHIP_\\d{4}-\\d{2})").matcher(html);
+            if (m2.find()) sILeagueL2Slug = m2.group(1);
+        } catch (Exception ignored) {}
+    }
+
+    private static Map<String, String[]> fetchILeagueLiveScores(String compSlug) {
+        Map<String, String[]> liveMap = new HashMap<>();
+        try {
+            String html = httpGetString("https://ileague.id/home/index/" + compSlug, false);
+            if (html == null || html.isEmpty()) return liveMap;
+            Pattern livePat = Pattern.compile("id=\"live_\\d+\">\\s*(\\d+\\s*:\\s*\\d+)\\s*<");
+            Pattern titlePat = Pattern.compile("title=\"([^\"]+)\"");
+            Matcher lm = livePat.matcher(html);
+            while (lm.find()) {
+                String scoreStr = lm.group(1).replaceAll("\\s+", "");
+                String[] parts = scoreStr.split(":");
+                if (parts.length != 2) continue;
+                int start = Math.max(0, lm.start() - 360);
+                int end = Math.min(html.length(), lm.end() + 360);
+                String window = html.substring(start, end);
+                List<String> titles = new ArrayList<>();
+                Matcher tm = titlePat.matcher(window);
+                while (tm.find()) {
+                    titles.add(tm.group(1).trim().toUpperCase(Locale.ROOT));
+                }
+                if (titles.size() >= 2) {
+                    String pairKey = normalizeILeagueKey(titles.get(0)) + "|" + normalizeILeagueKey(titles.get(1));
+                    liveMap.put(pairKey, new String[]{parts[0], parts[1]});
+                }
+            }
+        } catch (Exception ignored) {}
+        return liveMap;
+    }
+
+    private static String normalizeILeagueKey(String raw) {
+        if (raw == null) return "";
+        return raw.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+    }
+
+    private static List<MatchItem> fetchILeagueClubSchedule(String compSlug, String clubSlug,
+                                                            String leagueName, String leagueCode, int limit) {
+        List<MatchItem> upcomingAndLive = new ArrayList<>();
+        List<MatchItem> recentFinished = new ArrayList<>();
+        try {
+            Map<String, String[]> liveScores = fetchILeagueLiveScores(compSlug);
+            String html = httpGetString("https://ileague.id/clubs/single/" + compSlug + "/" + clubSlug, false);
+            if (html != null && !html.isEmpty()) {
+                parseILeagueHtmlBlocks(html, leagueName, leagueCode, liveScores, upcomingAndLive, recentFinished);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "I-League club fetch failed for " + clubSlug + ": " + e.getMessage());
+        }
+        return finalizeILeagueList(upcomingAndLive, recentFinished, limit);
+    }
+
+    private static List<MatchItem> fetchILeagueCompetition(String tier, String leagueName, String leagueCode, int limit) {
+        discoverILeagueSeasonSlugs();
+        String compSlug = "2".equals(tier) ? sILeagueL2Slug : sILeagueL1Slug;
+        List<MatchItem> upcomingAndLive = new ArrayList<>();
+        List<MatchItem> recentFinished = new ArrayList<>();
+        try {
+            Map<String, String[]> liveScores = fetchILeagueLiveScores(compSlug);
+            String curHtml = httpGetString("https://ileague.id/fixtures/index/" + compSlug, false);
+            if (curHtml != null && !curHtml.isEmpty()) {
+                parseILeagueHtmlBlocks(curHtml, leagueName, leagueCode, liveScores, upcomingAndLive, recentFinished);
+                // Discover current matchweek & fetch next matchweek if we need more upcoming fixtures
+                if (upcomingAndLive.size() < limit) {
+                    Matcher gwM = Pattern.compile("<option value=\"(\\d+)\"\\s+selected").matcher(curHtml);
+                    if (gwM.find()) {
+                        int gw = Integer.parseInt(gwM.group(1));
+                        String nextHtml = httpGetString("https://ileague.id/fixtures/index/" + compSlug + "/" + (gw + 1) + "/0", false);
+                        if (nextHtml != null && !nextHtml.isEmpty()) {
+                            parseILeagueHtmlBlocks(nextHtml, leagueName, leagueCode, liveScores, upcomingAndLive, recentFinished);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "I-League competition fetch failed for " + compSlug + ": " + e.getMessage());
+        }
+        return finalizeILeagueList(upcomingAndLive, recentFinished, limit);
+    }
+
+    private static List<MatchItem> finalizeILeagueList(List<MatchItem> upcomingAndLive,
+                                                       List<MatchItem> recentFinished, int limit) {
+        Collections.sort(upcomingAndLive, (a, b) -> {
+            if (a.isLive != b.isLive) return a.isLive ? -1 : 1;
+            return Long.compare(a.timestamp, b.timestamp);
+        });
+        if (!upcomingAndLive.isEmpty()) {
+            return upcomingAndLive.size() > limit
+                    ? new ArrayList<>(upcomingAndLive.subList(0, limit))
+                    : upcomingAndLive;
+        }
+        Collections.sort(recentFinished, (a, b) -> Long.compare(b.timestamp, a.timestamp));
+        int finCap = Math.min(limit, 5);
+        return recentFinished.size() > finCap
+                ? new ArrayList<>(recentFinished.subList(0, finCap))
+                : recentFinished;
+    }
+
+    private static void parseILeagueHtmlBlocks(String html, String leagueName, String leagueCode,
+                                               Map<String, String[]> liveScores,
+                                               List<MatchItem> upcomingAndLive, List<MatchItem> recentFinished) {
+        Pattern blockPat = Pattern.compile(
+                "<a\\s+class=\"table-row\"\\s+href=\"https://ileague\\.id/result/detail/[^/]+/(\\d{4}-\\d{2}-\\d{2})/([^/]+)/([^\"/]+)\"[^>]*>(.*?)</a>",
+                Pattern.DOTALL);
+        Pattern boldPat = Pattern.compile("<b[^>]*>([^<]+)</b>");
+        Pattern logoPat = Pattern.compile("src=\"(https://assets\\.ileague\\.id/uploads/images/logo/[^\"]+)\"");
+        Pattern badgePat = Pattern.compile("<span\\s+class=\"badge[^>]*>(.*?)</span>\\s*</td>", Pattern.DOTALL);
+        Pattern scorePat = Pattern.compile("(\\d+)\\s*:\\s*(\\d+)");
+        Pattern timePat = Pattern.compile("(\\d{2}):(\\d{2})");
+
+        long now = System.currentTimeMillis();
+        Set<String> seen = new HashSet<>();
+        for (MatchItem ex : upcomingAndLive) seen.add(ex.id);
+        for (MatchItem ex : recentFinished) seen.add(ex.id);
+
+        Matcher bm = blockPat.matcher(html);
+        while (bm.find()) {
+            String dateStr = bm.group(1);
+            String homeSlug = bm.group(2);
+            String awaySlug = bm.group(3);
+            String inner = bm.group(4);
+            String matchId = "il_" + dateStr + "_" + homeSlug + "_" + awaySlug;
+            if (!seen.add(matchId)) continue;
+
+            List<String> teams = new ArrayList<>();
+            Matcher tm = boldPat.matcher(inner);
+            while (tm.find()) {
+                String t = tm.group(1).trim();
+                if (!t.isEmpty()) teams.add(t);
+            }
+            if (teams.size() < 2) continue;
+
+            String rawHome = teams.get(0);
+            String rawAway = teams.get(1);
+            String homeName = formatILeagueTeamName(rawHome);
+            String awayName = formatILeagueTeamName(rawAway);
+
+            List<String> logos = new ArrayList<>();
+            Matcher lm = logoPat.matcher(inner);
+            while (lm.find()) {
+                logos.add(lm.group(1).trim());
+                if (logos.size() >= 2) break;
+            }
+            String homeLogo = logos.size() > 0 ? logos.get(0) : "";
+            String awayLogo = logos.size() > 1 ? logos.get(1) : "";
+
+            String badgeText = "";
+            Matcher badgeM = badgePat.matcher(inner);
+            if (badgeM.find()) {
+                badgeText = badgeM.group(1).replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+            }
+
+            boolean isFinished = badgeText.toUpperCase(Locale.ROOT).contains("FT");
+            boolean isLive = false;
+            String homeScore = "";
+            String awayScore = "";
+            String statusDetail = "";
+            int hour = 15, minute = 30;
+
+            String pairKey = normalizeILeagueKey(rawHome) + "|" + normalizeILeagueKey(rawAway);
+            if (!isFinished && liveScores != null && liveScores.containsKey(pairKey)) {
+                String[] ls = liveScores.get(pairKey);
+                isLive = true;
+                homeScore = ls[0];
+                awayScore = ls[1];
+                statusDetail = "";
+            } else if (isFinished) {
+                Matcher sm = scorePat.matcher(badgeText);
+                if (sm.find()) {
+                    homeScore = sm.group(1);
+                    awayScore = sm.group(2);
+                }
+            } else {
+                Matcher tmm = timePat.matcher(badgeText);
+                if (tmm.find()) {
+                    hour = Integer.parseInt(tmm.group(1));
+                    minute = Integer.parseInt(tmm.group(2));
+                }
+            }
+
+            long ts = now;
+            try {
+                String[] dp = dateStr.split("-");
+                Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Jakarta"));
+                cal.set(Integer.parseInt(dp[0]), Integer.parseInt(dp[1]) - 1, Integer.parseInt(dp[2]), hour, minute, 0);
+                cal.set(Calendar.MILLISECOND, 0);
+                ts = cal.getTimeInMillis();
+            } catch (Exception ignored) {}
+
+            // If kickoff already passed within 2h15m and not marked FT yet, mark LIVE so active match stays highlighted
+            if (!isFinished && !isLive && ts <= now && (now - ts) < 135 * 60_000L) {
+                isLive = true;
+                statusDetail = "";
+                if (homeScore.isEmpty()) homeScore = "0";
+                if (awayScore.isEmpty()) awayScore = "0";
+            }
+
+            String timeStr = formatTimestampWib(ts);
+            MatchItem item = new MatchItem(
+                    matchId, leagueName, leagueCode,
+                    homeName, awayName, makeShortName(homeName), makeShortName(awayName),
+                    homeScore, awayScore, statusDetail, isLive, isFinished,
+                    timeStr, ts, homeLogo, awayLogo
+            );
+
+            if (isFinished) {
+                recentFinished.add(item);
+            } else if (isLive || ts >= now - 3 * 3600_000L) {
+                upcomingAndLive.add(item);
+            }
+        }
+    }
+
+    private static String formatILeagueTeamName(String raw) {
+        if (raw == null) return "";
+        String cleaned = raw.trim().replaceAll("\\s+", " ");
+        String upper = cleaned.toUpperCase(Locale.ROOT);
+        if (upper.equals("BORNEO FC SAMARINDA")) return "Borneo FC";
+        if (upper.equals("DEWA UNITED BANTEN FC")) return "Dewa United";
+        if (upper.equals("BALI UNITED FC")) return "Bali United";
+        if (upper.equals("MADURA UNITED FC")) return "Madura United";
+        if (upper.equals("BHAYANGKARA LAMPUNG FC")) return "Bhayangkara FC";
+        if (upper.equals("PERSITA")) return "Persita Tangerang";
+        if (upper.equals("ISENMULANG KALTENG FC")) return "Isenmulang Kalteng";
+        String[] words = cleaned.toLowerCase(Locale.ROOT).split(" ");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
+            if (w.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            String wu = w.toUpperCase(Locale.ROOT);
+            if (wu.equals("FC") || wu.equals("PS") || wu.equals("PSBS") || wu.equals("PSIS")
+                    || wu.equals("PSMS") || wu.equals("PSIM") || wu.equals("PSS") || wu.equals("PSM")
+                    || wu.equals("PSPS") || wu.equals("PSGC") || wu.equals("RANS")) {
+                sb.append(wu);
+            } else {
+                sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+            }
+        }
+        return sb.toString();
     }
 
     private static String extractEspnLogo(JSONObject teamObj) {
@@ -1088,13 +1459,19 @@ public final class FootballScheduleManager {
                 String awayScore = extractEspnScore(awayComp);
                 String timeStr = formatTimestampWib(ts);
 
-                // In team schedule mode, show the actual competition name from season.displayName
+                // In team schedule mode, show the actual competition name from league/season
                 String matchLeagueName = defaultLeagueName;
                 if ("CLUB".equals(leagueCode)) {
-                    JSONObject seasonObj = ev.optJSONObject("season");
-                    String seasonName = seasonObj != null ? seasonObj.optString("displayName", "") : "";
-                    if (!seasonName.isEmpty()) {
-                        matchLeagueName = seasonName.replaceFirst("^\\d{4}(-\\d{2})?\\s+", "");
+                    JSONObject leagueObj = ev.optJSONObject("league");
+                    String lgName = leagueObj != null ? leagueObj.optString("name", leagueObj.optString("shortName", "")).trim() : "";
+                    if (!lgName.isEmpty()) {
+                        matchLeagueName = lgName.replaceFirst("^(Spanish|English|Italian|German|French)\\s+", "");
+                    } else {
+                        JSONObject seasonObj = ev.optJSONObject("season");
+                        String seasonName = seasonObj != null ? seasonObj.optString("displayName", "") : "";
+                        if (!seasonName.isEmpty()) {
+                            matchLeagueName = seasonName.replaceFirst("^\\d{4}(-\\d{2})?\\s+", "");
+                        }
                     }
                 }
 
