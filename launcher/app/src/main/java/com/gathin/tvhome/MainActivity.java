@@ -141,6 +141,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private boolean isHomeLongPressed = false;
+    private boolean directBootWaiting = false;
+    private BroadcastReceiver userUnlockedReceiver = null;
     private boolean isBackLongPressed = false;
     private final Runnable longPressBackRunnable = this::onBackLongPressed;
 
@@ -456,6 +458,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Direct Boot guard (matching Nexfy): if TV started before user CE storage decrypted,
+        // wait cleanly for ACTION_USER_UNLOCKED then recreate() instead of crashing on SharedPreferences.
+        android.os.UserManager um = getSystemService(android.os.UserManager.class);
+        if (um != null && !um.isUserUnlocked()) {
+            directBootWaiting = true;
+            if (userUnlockedReceiver == null) {
+                userUnlockedReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        try {
+                            unregisterReceiver(this);
+                        } catch (Exception ignored) {}
+                        userUnlockedReceiver = null;
+                        directBootWaiting = false;
+                        recreate();
+                    }
+                };
+                IntentFilter uf = new IntentFilter(Intent.ACTION_USER_UNLOCKED);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    registerReceiver(userUnlockedReceiver, uf, Context.RECEIVER_NOT_EXPORTED);
+                } else {
+                    registerReceiver(userUnlockedReceiver, uf);
+                }
+            }
+            setContentView(R.layout.activity_main);
+            return;
+        }
+        getWindow().setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         sInstance = new java.lang.ref.WeakReference<>(this);
         TvToast.setCurrentActivity(this);
         SoundEffects.init(this);
@@ -1982,6 +2014,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onStop() {
         hiddenSinceResume = true;
+        if (directBootWaiting) {
+            super.onStop();
+            return;
+        }
         pauseLiveWallpaper();
         handler.removeCallbacks(cacheClean);
         handler.removeCallbacks(nowPlayingPoll);
@@ -1991,6 +2027,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onResume() {
         super.onResume();
+        if (directBootWaiting) return;
         TvToast.setCurrentActivity(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(packageReceiver, packageFilter, Context.RECEIVER_NOT_EXPORTED);
@@ -2109,10 +2146,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onPause() {
         super.onPause();
+        if (directBootWaiting) return;
         if (isFinishing()) {
             releaseLivePlayer();
         }
-        unregisterReceiver(packageReceiver);
+        try {
+            unregisterReceiver(packageReceiver);
+        } catch (Exception ignored) {}
         handler.removeCallbacks(minuteTick);
         handler.removeCallbacks(wallTick);
         handler.removeCallbacks(nowPlayingPoll);
@@ -2151,6 +2191,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (userUnlockedReceiver != null) {
+            try {
+                unregisterReceiver(userUnlockedReceiver);
+            } catch (Exception ignored) {}
+            userUnlockedReceiver = null;
+        }
+        if (directBootWaiting) {
+            super.onDestroy();
+            return;
+        }
         if (grid != null && grid.getViewTreeObserver().isAlive()) {
             grid.getViewTreeObserver().removeOnGlobalLayoutListener(alignButtonsListener);
         }
@@ -6220,13 +6270,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
 
         // If Aura TV Home is not yet the default launcher (and Accessibility Home interceptor isn't active), offer a 1-click option
-        if (!HomeSettingsActivity.isDefaultHomeApp(this) && !HomeKeyService.isAccessibilityActive()) {
-            addInputRow(rows, null, R.drawable.ic_home_settings, "Jadikan Launcher Utama", -1, () -> {
+        if (!HomeSettingsActivity.isDefaultHomeApp(this)) {
+            boolean ovOn = HomeKeyService.isStockOverrideEnabled(this)
+                    && HomeKeyService.isAccessibilityEnabledInSystem(this);
+            String ovLabel = "Ganti Peluncur : " + (ovOn ? "AKTIF" : "NONAKTIF");
+            addInputRow(rows, null, R.drawable.ic_home_settings, ovLabel, -1, () -> {
                 SoundEffects.playSelect();
-                closeMenuAndFocusApp();
-                try {
-                    startActivity(new Intent(this, HomeSettingsActivity.class));
-                } catch (Exception ignored) {}
+                navigateToSubMenu(panel, rows,
+                        () -> buildSettingsRows(panel, rows),
+                        () -> buildLauncherOverrideSubMenu(panel, rows));
             });
         }
 
@@ -6302,6 +6354,43 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 showToast("⚠️ Aktifkan 'Aura TV Home' di Pengaturan TV > Aksesibilitas agar dapat mematikan TV", true);
                 openAccessibilitySettingsWithFallback();
             }
+        });
+    }
+
+    private void buildLauncherOverrideSubMenu(FrameLayout panel, LinearLayout rows) {
+        addInputRow(rows, null, R.drawable.ic_back, "Kembali", -1, () -> popMenuSubPage(panel, rows));
+
+        final View[] rowOverrideHolder = new View[1];
+        boolean isOv = HomeKeyService.isStockOverrideEnabled(this);
+        rowOverrideHolder[0] = addInputRow(rows, null, R.drawable.ic_home_settings,
+                "Ganti Peluncur (Aksesibilitas) : " + (isOv ? "ON" : "OFF"), -1, () -> {
+                    SoundEffects.playSelect();
+                    boolean next = !HomeKeyService.isStockOverrideEnabled(MainActivity.this);
+                    HomeKeyService.setStockOverrideEnabled(MainActivity.this, next);
+                    updateRowStatus(rowOverrideHolder[0], next ? "ON" : "OFF");
+                    if (next && !HomeKeyService.isAccessibilityEnabledInSystem(MainActivity.this)) {
+                        closeMenuAndFocusApp();
+                        try {
+                            Intent acc = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                            acc.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(acc);
+                            showToast("Aktifkan 'Aura TV Home' di Aksesibilitas untuk mengganti peluncur bawaan", true);
+                        } catch (Exception e) {
+                            showToast("Buka Pengaturan > Aksesibilitas > Aktifkan Aura TV Home", true);
+                        }
+                    } else if (next) {
+                        showToast("Ganti peluncur bawaan diaktifkan (Aksesibilitas aktif)");
+                    } else {
+                        showToast("Ganti peluncur bawaan dimatikan");
+                    }
+                });
+
+        addInputRow(rows, null, R.drawable.ic_settings, "Atur Launcher Bawaan Sistem", -1, () -> {
+            SoundEffects.playSelect();
+            closeMenuAndFocusApp();
+            try {
+                startActivity(new Intent(this, HomeSettingsActivity.class));
+            } catch (Exception ignored) {}
         });
     }
 

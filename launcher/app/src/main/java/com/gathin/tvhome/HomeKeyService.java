@@ -5,12 +5,15 @@ import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -18,10 +21,13 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class HomeKeyService extends AccessibilityService {
@@ -40,8 +46,82 @@ public class HomeKeyService extends AccessibilityService {
     private long lastRestartClickTime = 0L;
     private int restartScrollAttempts = 0;
 
+    private static final String PREFS_OVERRIDE = "launcher_override_prefs";
+    private static final String KEY_OVERRIDE_STOCK = "override_stock_launcher";
+
+    /**
+     * Exact whitelist of mainstream Android TV / Google TV stock launchers (modeled after Nexfy's
+     * safe opt-in approach). Never intercepts OEM settings/setup/installer/overlay packages.
+     */
+    private static final Set<String> STOCK_LAUNCHERS = new HashSet<>(Arrays.asList(
+            "com.google.android.tvlauncher",
+            "com.google.android.apps.tv.launcherx",
+            "com.xiaomi.mitv.tvhome",
+            "com.tcl.tvwelauncher",
+            "com.huawei.home",
+            "com.amazon.tv.launcher"
+    ));
+
+    private long lastOverrideLaunchMs = 0L;
+
     /** Scancodes of remote buttons that should open Settings (config.xml, settings_key_scancodes). */
     private int[] settingsScancodes = new int[0];
+
+    public static boolean isStockOverrideEnabled(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            return ctx.getSharedPreferences(PREFS_OVERRIDE, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_OVERRIDE_STOCK, false);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static void setStockOverrideEnabled(Context ctx, boolean enabled) {
+        if (ctx == null) return;
+        try {
+            ctx.getSharedPreferences(PREFS_OVERRIDE, Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(KEY_OVERRIDE_STOCK, enabled)
+                    .apply();
+        } catch (Exception ignored) {}
+    }
+
+    public static boolean isAccessibilityEnabledInSystem(Context ctx) {
+        if (instance != null) return true;
+        if (ctx == null) return false;
+        try {
+            String enabled = Settings.Secure.getString(
+                    ctx.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return enabled != null && enabled.contains(ctx.getPackageName());
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean isUserUnlockedSafe() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                UserManager um = getSystemService(UserManager.class);
+                if (um != null && !um.isUserUnlocked()) return false;
+            } catch (Exception ignored) {}
+        }
+        return true;
+    }
+
+    private boolean launchMainHomeSafe() {
+        try {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to launch MainActivity", e);
+            return false;
+        }
+    }
 
     @Override
     protected void onServiceConnected() {
@@ -49,6 +129,7 @@ public class HomeKeyService extends AccessibilityService {
         instance = this;
         settingsScancodes = getResources().getIntArray(R.array.settings_key_scancodes);
         Log.i(TAG, "HomeKeyService connected");
+        // Intentionally NO startActivity() here (never fight cold boot or post-OTA transitions).
     }
 
     @Override
@@ -396,9 +477,44 @@ public class HomeKeyService extends AccessibilityService {
             if (event != null && event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 CharSequence pkgCs = event.getPackageName();
                 if (pkgCs != null) {
+                    String fgPkg = pkgCs.toString();
                     try {
-                        RecentAppsManager.recordForegroundApp(this, pkgCs.toString());
+                        RecentAppsManager.recordForegroundApp(this, fgPkg);
                     } catch (Exception ignored) {}
+
+                    // Opt-in stock launcher override (Nexfy safe pattern: default OFF, strict 6-package whitelist)
+                    if (!fgPkg.equals(getPackageName())
+                            && isStockOverrideEnabled(this)
+                            && isUserUnlockedSafe()
+                            && !MainActivity.isForeground()
+                            && STOCK_LAUNCHERS.contains(fgPkg)) {
+                        CharSequence clsCs = event.getClassName();
+                        String cls = clsCs != null ? clsCs.toString() : "";
+                        String pkgLower = fgPkg.toLowerCase(Locale.ROOT);
+                        String clsLower = cls.toLowerCase(Locale.ROOT);
+                        boolean excluded = pkgLower.contains("settings")
+                                || pkgLower.contains("setup")
+                                || pkgLower.contains("permission")
+                                || pkgLower.contains("account")
+                                || pkgLower.contains("packageinstaller")
+                                || clsLower.contains("settings")
+                                || clsLower.contains("setup")
+                                || clsLower.contains("permission")
+                                || clsLower.contains("account");
+                        // On Google TV launcherx, only intercept HomeActivity so Quick Settings / Dashboard pass through
+                        if ("com.google.android.apps.tv.launcherx".equals(fgPkg)
+                                && !cls.isEmpty()
+                                && !cls.contains("HomeActivity")) {
+                            excluded = true;
+                        }
+                        if (!excluded) {
+                            long now = SystemClock.uptimeMillis();
+                            if (now - lastOverrideLaunchMs >= 400L) {
+                                lastOverrideLaunchMs = now;
+                                launchMainHomeSafe();
+                            }
+                        }
+                    }
                 }
             }
             return;
@@ -596,27 +712,11 @@ public class HomeKeyService extends AccessibilityService {
                 isHomeLongPressed = false;
                 return true;
             }
-            // Single Home press: return to Home immediately (safe fallback to native Home if launch fails)
+            // Single Home press: return to Home immediately (Nexfy 0x34000000 flags, safe fallback if launch fails)
             if (RecentAppsActivity.isForeground()) {
                 RecentAppsActivity.dismissFromGlobal();
-            } else {
-                boolean launched = false;
-                try {
-                    Intent home = new Intent(Intent.ACTION_MAIN)
-                            .addCategory(Intent.CATEGORY_HOME)
-                            .setPackage(getPackageName())
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-                    startActivity(home);
-                    launched = true;
-                } catch (Exception e) {
-                    try {
-                        Intent fallback = new Intent(this, MainActivity.class)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                        startActivity(fallback);
-                        launched = true;
-                    } catch (Exception ignored) {}
-                }
-                if (!launched) return false;
+            } else if (!launchMainHomeSafe()) {
+                return false;
             }
             return true;
         }
