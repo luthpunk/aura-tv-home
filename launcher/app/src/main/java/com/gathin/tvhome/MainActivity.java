@@ -7253,8 +7253,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         leftCol.setLayoutParams(leftLp);
 
         leftCol.addView(createDialogSectionHeader("WAKTU SHOLAT"));
-        int[] prayers = {0, 2, 3, 4, 5};
-        String[] prayerLabels = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+        final int[] prayers = {0, 2, 3, 4, 5};
+        final String[] prayerLabels = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+        final TextView[] prayerTitleViews = new TextView[prayers.length];
 
         for (int i = 0; i < prayers.length; i++) {
             final int pIdx = prayers[i];
@@ -7266,10 +7267,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
 
             final TextView prayerTag = new TextView(this);
+            final TextView[] pTitleHolder = new TextView[1];
             LinearLayout prayerRow = createDialogRow(
                     pName + pTimeStr,
                     null,
                     prayerTag,
+                    pTitleHolder,
                     null,
                     () -> {
                         boolean current = Azan.on(MainActivity.this, pIdx);
@@ -7279,6 +7282,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         updatePrayerTag(prayerTag, !current);
                     }
             );
+            prayerTitleViews[i] = pTitleHolder[0];
             updatePrayerTag(prayerTag, Azan.on(this, pIdx));
             leftCol.addView(prayerRow);
         }
@@ -7296,6 +7300,46 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         rightCol.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
         rightCol.setLayoutParams(rightLp);
+
+        final TextView[] offsetSubHolder = new TextView[1];
+        final TextView[] syncSubHolder = new TextView[1];
+        final Runnable refreshAzanDialogState = () -> {
+            java.util.Calendar nowCal = java.util.Calendar.getInstance();
+            PrayerTimes.Day freshDay = PrayerTimes.day(MainActivity.this, zoneCode, nowCal);
+            PrayerTimes.WidgetState freshState = PrayerTimes.getWidgetState(MainActivity.this);
+            int fNextIdx = (freshState != null
+                    && freshState.nextIndex >= 0
+                    && freshState.nextIndex < PrayerTimes.NAMES.length
+                    && freshState.nextIndex != 1)
+                    ? freshState.nextIndex
+                    : 0;
+            String fNextName = PrayerTimes.NAMES[fNextIdx];
+            String fNextTime = (freshState != null && freshState.nextTime != null)
+                    ? freshState.nextTime.replace(':', '.')
+                    : "";
+            String fLoc = (freshState != null && freshState.locationName != null && !freshState.locationName.isEmpty())
+                    ? freshState.locationName
+                    : zoneCode;
+            subtitleView.setText("Jadwal berikutnya: " + fNextName
+                    + (fNextTime.isEmpty() ? "" : " " + fNextTime)
+                    + (fLoc != null && !fLoc.isEmpty() ? "  •  " + fLoc : ""));
+            if (freshDay != null) {
+                for (int j = 0; j < prayers.length; j++) {
+                    int idx = prayers[j];
+                    if (prayerTitleViews[j] != null && idx < freshDay.minutes.length) {
+                        int min = freshDay.minutes[idx];
+                        prayerTitleViews[j].setText(prayerLabels[j]
+                                + String.format(Locale.ROOT, "  •  %02d.%02d", min / 60, min % 60));
+                    }
+                }
+            }
+            if (offsetSubHolder[0] != null) {
+                offsetSubHolder[0].setText(PrayerTimes.getOffsetsSummary(MainActivity.this));
+            }
+            if (syncSubHolder[0] != null) {
+                syncSubHolder[0].setText(PrayerTimes.getSyncSourceSummary(MainActivity.this));
+            }
+        };
 
         rightCol.addView(createDialogSectionHeader("PENGATURAN & AUDIO"));
         final TextView masterStatusTag = new TextView(this);
@@ -7341,6 +7385,57 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
                         : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
         rightCol.addView(soundRow);
+
+        final TextView offsetTag = new TextView(this);
+        LinearLayout offsetRow = createDialogRow(
+                "Koreksi Waktu Sholat",
+                PrayerTimes.getOffsetsSummary(this),
+                offsetTag,
+                null,
+                offsetSubHolder,
+                () -> {
+                    SoundEffects.playSelect();
+                    showPrayerOffsetDialog(refreshAzanDialogState);
+                }
+        );
+        offsetTag.setText("Atur");
+        offsetTag.setTextSize(12.5f);
+        offsetTag.setTypeface(outfit, Typeface.NORMAL);
+        offsetTag.setFontVariationSettings("'wght' 500");
+        offsetTag.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
+                isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
+                        : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
+        rightCol.addView(offsetRow);
+
+        final TextView syncTag = new TextView(this);
+        LinearLayout syncRow = createDialogRow(
+                "Sinkronkan Ulang Jadwal",
+                PrayerTimes.getSyncSourceSummary(this),
+                syncTag,
+                null,
+                syncSubHolder,
+                () -> {
+                    SoundEffects.playSelect();
+                    showToast("Menyinkronkan jadwal sholat...");
+                    PrayerTimes.forceSync(MainActivity.this, () -> {
+                        updatePrayerTimes();
+                        Azan.schedule(MainActivity.this, AppLocationManager.getLocationName(MainActivity.this));
+                        refreshAzanDialogState.run();
+                        showToast("Jadwal diperbarui • " + PrayerTimes.getSyncSourceSummary(MainActivity.this));
+                    }, () -> {
+                        refreshAzanDialogState.run();
+                        showToast("Gagal sinkronkan jadwal (cek koneksi)");
+                    });
+                }
+        );
+        syncTag.setText("Sync");
+        syncTag.setTextSize(12.5f);
+        syncTag.setTypeface(outfit, Typeface.NORMAL);
+        syncTag.setFontVariationSettings("'wght' 500");
+        syncTag.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
+                isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
+                        : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
+        rightCol.addView(syncRow);
 
         rightCol.addView(createDialogSectionHeader("PRATINJAU"));
         final TextView testTag = new TextView(this);
@@ -7404,15 +7499,313 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int screenH = dm.heightPixels;
             int screenW = dm.widthPixels;
 
-            int targetH = Math.round(screenH * 0.68f / 9f) * 9;
+            int targetH = Math.round(screenH * 0.74f / 9f) * 9;
             int targetW = targetH * 16 / 9;
-            if (targetW > (int) (screenW * 0.84f)) {
-                targetW = Math.round((screenW * 0.84f) / 16f) * 16;
+            if (targetW > (int) (screenW * 0.86f)) {
+                targetW = Math.round((screenW * 0.86f) / 16f) * 16;
                 targetH = targetW * 9 / 16;
             }
             window.setLayout(targetW, targetH);
             window.setGravity(Gravity.CENTER);
         }
+    }
+
+    /** Shows per-prayer manual minute offset dialog (±15 minutes) for TV D-pad navigation. */
+    private void showPrayerOffsetDialog(Runnable onChanged) {
+        final boolean isNeu = ThemeManager.isNeumorphism(this);
+        final boolean isDark = ThemeManager.isDarkGlow(this);
+        final Typeface outfit = getResources().getFont(R.font.outfit);
+        final String zoneCode = AppLocationManager.getLocationName(this);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.Theme_TvHome_GlassDialog);
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
+
+        LinearLayout rootContainer = new LinearLayout(this);
+        rootContainer.setOrientation(LinearLayout.VERTICAL);
+        rootContainer.setPadding((int) (24 * density), (int) (18 * density), (int) (24 * density), (int) (18 * density));
+
+        TextView titleView = new TextView(this);
+        titleView.setText("Koreksi Waktu Sholat");
+        titleView.setTextSize(18);
+        titleView.setTextColor(isNeu ? ThemeManager.neu(0xFF2B3036) : 0xFFFFFFFF);
+        titleView.setTypeface(outfit, Typeface.NORMAL);
+        titleView.setFontVariationSettings("'wght' 600");
+        rootContainer.addView(titleView);
+
+        TextView subtitleView = new TextView(this);
+        subtitleView.setText("Geser ±15 menit agar pas dengan masjid/ormas setempat (mis. Muhammadiyah Subuh +8 mnt)");
+        subtitleView.setTextSize(12);
+        subtitleView.setTextColor(isNeu ? ThemeManager.neu(0xFF5A626E) : 0x99FFFFFF);
+        subtitleView.setTypeface(outfit, Typeface.NORMAL);
+        subtitleView.setFontVariationSettings("'wght' 400");
+        subtitleView.setPadding(0, (int) (3 * density), 0, (int) (10 * density));
+        rootContainer.addView(subtitleView);
+
+        View divider = new View(this);
+        divider.setBackgroundColor(isNeu ? ThemeManager.neu(0x14000000) : 0x18FFFFFF);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) (1 * density)));
+        divLp.bottomMargin = (int) (10 * density);
+        rootContainer.addView(divider, divLp);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+
+        LinearLayout listCol = new LinearLayout(this);
+        listCol.setOrientation(LinearLayout.VERTICAL);
+
+        final int[] prayers = {0, 2, 3, 4, 5};
+        final String[] prayerLabels = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+        final TextView[] nameTimeViews = new TextView[prayers.length];
+        final TextView[] offsetBadges = new TextView[prayers.length];
+        final View[] firstFocusHolder = new View[1];
+
+        final Runnable refreshAllRows = () -> {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            PrayerTimes.Day dayTimes = PrayerTimes.day(MainActivity.this, zoneCode, cal);
+            for (int i = 0; i < prayers.length; i++) {
+                int pIdx = prayers[i];
+                String timePart = "";
+                if (dayTimes != null && pIdx < dayTimes.minutes.length) {
+                    int min = dayTimes.minutes[pIdx];
+                    timePart = String.format(Locale.ROOT, "  •  %02d.%02d", min / 60, min % 60);
+                }
+                if (nameTimeViews[i] != null) {
+                    nameTimeViews[i].setText(prayerLabels[i] + timePart);
+                }
+                int off = PrayerTimes.getMinuteOffset(MainActivity.this, pIdx);
+                if (offsetBadges[i] != null) {
+                    String txt = off == 0 ? "0 mnt" : ((off > 0 ? "+" : "") + off + " mnt");
+                    offsetBadges[i].setText(txt);
+                    int badgeColor;
+                    if (off == 0) {
+                        badgeColor = isNeu ? ThemeManager.neu(0xFF5A626E) : 0x99FFFFFF;
+                    } else {
+                        badgeColor = isNeu ? ThemeManager.neu(0xFF0284C7) : (isDark ? 0xFF00F0FF : 0xFF38BDF8);
+                    }
+                    offsetBadges[i].setTextColor(badgeColor);
+                }
+            }
+        };
+
+        for (int i = 0; i < prayers.length; i++) {
+            final int rowIdx = i;
+            final int pIdx = prayers[i];
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding((int) (14 * density), (int) (8 * density), (int) (12 * density), (int) (8 * density));
+            GradientDrawable rowBg = new GradientDrawable();
+            rowBg.setCornerRadius(10 * density);
+            rowBg.setColor(isNeu ? ThemeManager.neu(0x12000000) : 0x0DFFFFFF);
+            row.setBackground(rowBg);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.bottomMargin = (int) (6 * density);
+            row.setLayoutParams(rowLp);
+
+            TextView nameTv = new TextView(this);
+            nameTv.setTextSize(15);
+            nameTv.setTextColor(isNeu ? ThemeManager.neu(0xFF2B3036) : 0xE6FFFFFF);
+            nameTv.setTypeface(outfit, Typeface.NORMAL);
+            nameTv.setFontVariationSettings("'wght' 500");
+            nameTimeViews[rowIdx] = nameTv;
+            row.addView(nameTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView minusBtn = createStepperButton("−", outfit, isNeu, isDark, () -> {
+                int cur = PrayerTimes.getMinuteOffset(MainActivity.this, pIdx);
+                if (cur > PrayerTimes.MIN_OFFSET_MINUTES) {
+                    PrayerTimes.setMinuteOffset(MainActivity.this, pIdx, cur - 1);
+                    SoundEffects.playSelect();
+                    refreshAllRows.run();
+                    updatePrayerTimes();
+                    Azan.schedule(MainActivity.this, zoneCode);
+                    if (onChanged != null) onChanged.run();
+                }
+            });
+            if (firstFocusHolder[0] == null) firstFocusHolder[0] = minusBtn;
+            row.addView(minusBtn);
+
+            TextView badgeTv = new TextView(this);
+            badgeTv.setTextSize(13.5f);
+            badgeTv.setGravity(Gravity.CENTER);
+            badgeTv.setTypeface(outfit, Typeface.BOLD);
+            badgeTv.setFontVariationSettings("'wght' 600");
+            offsetBadges[rowIdx] = badgeTv;
+            LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams((int) (68 * density), ViewGroup.LayoutParams.WRAP_CONTENT);
+            badgeLp.leftMargin = (int) (6 * density);
+            badgeLp.rightMargin = (int) (6 * density);
+            row.addView(badgeTv, badgeLp);
+
+            TextView plusBtn = createStepperButton("+", outfit, isNeu, isDark, () -> {
+                int cur = PrayerTimes.getMinuteOffset(MainActivity.this, pIdx);
+                if (cur < PrayerTimes.MAX_OFFSET_MINUTES) {
+                    PrayerTimes.setMinuteOffset(MainActivity.this, pIdx, cur + 1);
+                    SoundEffects.playSelect();
+                    refreshAllRows.run();
+                    updatePrayerTimes();
+                    Azan.schedule(MainActivity.this, zoneCode);
+                    if (onChanged != null) onChanged.run();
+                }
+            });
+            row.addView(plusBtn);
+
+            listCol.addView(row);
+        }
+
+        scroll.addView(listCol);
+        rootContainer.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        // Bottom Actions: Reset Semua & Selesai
+        LinearLayout footerRow = new LinearLayout(this);
+        footerRow.setOrientation(LinearLayout.HORIZONTAL);
+        footerRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        footerRow.setPadding(0, (int) (12 * density), 0, 0);
+
+        TextView resetBtn = createDialogFooterButton("Reset Semua (0 mnt)", outfit, isNeu, isDark, false, () -> {
+            SoundEffects.playSelect();
+            PrayerTimes.resetAllMinuteOffsets(MainActivity.this);
+            refreshAllRows.run();
+            updatePrayerTimes();
+            Azan.schedule(MainActivity.this, zoneCode);
+            if (onChanged != null) onChanged.run();
+            showToast("Koreksi waktu sholat direset ke 0 menit");
+        });
+        LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        resetLp.rightMargin = (int) (10 * density);
+        footerRow.addView(resetBtn, resetLp);
+
+        TextView doneBtn = createDialogFooterButton("Selesai", outfit, isNeu, isDark, true, () -> {
+            SoundEffects.playSelect();
+            if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+        });
+        footerRow.addView(doneBtn);
+
+        rootContainer.addView(footerRow);
+        refreshAllRows.run();
+
+        builder.setView(rootContainer);
+        AlertDialog dialog = builder.create();
+        dialogHolder[0] = dialog;
+        dialog.show();
+        styleGlassDialog(dialog);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            int targetW = Math.min((int) (540 * density), Math.round(dm.widthPixels * 0.62f));
+            window.setLayout(targetW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.CENTER);
+        }
+        if (firstFocusHolder[0] != null) {
+            firstFocusHolder[0].post(firstFocusHolder[0]::requestFocus);
+        }
+    }
+
+    private TextView createStepperButton(String label, Typeface outfit, boolean isNeu, boolean isDark, Runnable onClick) {
+        TextView btn = new TextView(this);
+        btn.setText(label);
+        btn.setTextSize(16);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTypeface(outfit, Typeface.BOLD);
+        btn.setFontVariationSettings("'wght' 700");
+        btn.setFocusable(true);
+        btn.setClickable(true);
+        btn.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
+                isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF2B3036})
+                        : (isDark ? new int[]{0xFF00F0FF, 0xE6FFFFFF} : new int[]{0xFFFFFFFF, 0xE6FFFFFF})));
+
+        StateListDrawable bg = new StateListDrawable();
+        if (isNeu) {
+            bg.addState(new int[]{android.R.attr.state_focused},
+                    new NeumorphicDrawable(8 * density, density, NeumorphicDrawable.MODE_RECESSED, false));
+            bg.addState(new int[]{},
+                    new NeumorphicDrawable(8 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+        } else if (isDark) {
+            GradientDrawable on = new GradientDrawable();
+            on.setColor(0x2800F0FF);
+            on.setCornerRadius(8 * density);
+            on.setStroke(Math.max(1, Math.round(1.3f * density)), 0xFF00F0FF);
+            GradientDrawable off = new GradientDrawable();
+            off.setColor(0x14FFFFFF);
+            off.setCornerRadius(8 * density);
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+        } else {
+            GradientDrawable on = new GradientDrawable();
+            on.setColor(0x38FFFFFF);
+            on.setCornerRadius(8 * density);
+            on.setStroke(Math.max(1, Math.round(1.3f * density)), 0xCCFFFFFF);
+            GradientDrawable off = new GradientDrawable();
+            off.setColor(0x16FFFFFF);
+            off.setCornerRadius(8 * density);
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+        }
+        btn.setBackground(bg);
+        btn.setLayoutParams(new LinearLayout.LayoutParams((int) (36 * density), (int) (32 * density)));
+        btn.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) SoundEffects.playNav();
+        });
+        btn.setOnClickListener(v -> {
+            if (onClick != null) onClick.run();
+        });
+        return btn;
+    }
+
+    private TextView createDialogFooterButton(String label, Typeface outfit, boolean isNeu, boolean isDark,
+                                            boolean primary, Runnable onClick) {
+        TextView btn = new TextView(this);
+        btn.setText(label);
+        btn.setTextSize(13.5f);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTypeface(outfit, Typeface.NORMAL);
+        btn.setFontVariationSettings(primary ? "'wght' 600" : "'wght' 500");
+        btn.setPadding((int) (16 * density), (int) (8 * density), (int) (16 * density), (int) (8 * density));
+        btn.setFocusable(true);
+        btn.setClickable(true);
+        btn.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
+                isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, primary ? 0xFF0284C7 : 0xFF4A525D})
+                        : (isDark ? new int[]{0xFF00F0FF, primary ? 0xFF00F0FF : 0xCCFFFFFF}
+                                : new int[]{0xFFFFFFFF, primary ? 0xFFFFFFFF : 0xB3FFFFFF})));
+
+        StateListDrawable bg = new StateListDrawable();
+        if (isNeu) {
+            bg.addState(new int[]{android.R.attr.state_focused},
+                    new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_RECESSED, false));
+            bg.addState(new int[]{},
+                    new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+        } else if (isDark) {
+            GradientDrawable on = new GradientDrawable();
+            on.setColor(0x2600F0FF);
+            on.setCornerRadius(10 * density);
+            on.setStroke(Math.max(1, Math.round(1.2f * density)), 0xFF00F0FF);
+            GradientDrawable off = new GradientDrawable();
+            off.setColor(primary ? 0x1600F0FF : 0x0DFFFFFF);
+            off.setCornerRadius(10 * density);
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+        } else {
+            GradientDrawable on = new GradientDrawable();
+            on.setColor(0x36FFFFFF);
+            on.setCornerRadius(10 * density);
+            on.setStroke(Math.max(1, Math.round(1.2f * density)), 0xCCFFFFFF);
+            GradientDrawable off = new GradientDrawable();
+            off.setColor(primary ? 0x22FFFFFF : 0x0EFFFFFF);
+            off.setCornerRadius(10 * density);
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+        }
+        btn.setBackground(bg);
+        btn.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) SoundEffects.playNav();
+        });
+        btn.setOnClickListener(v -> {
+            if (onClick != null) onClick.run();
+        });
+        return btn;
     }
 
     private void showAzanSoundChoiceSubDialog(Runnable onUpdated) {
@@ -7496,6 +7889,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private LinearLayout createDialogRow(String title, String subtitle, TextView tagView, TextView[] subHolderOut, Runnable onClick) {
+        return createDialogRow(title, subtitle, tagView, null, subHolderOut, onClick);
+    }
+
+    private LinearLayout createDialogRow(String title, String subtitle, TextView tagView,
+                                         TextView[] titleHolderOut, TextView[] subHolderOut, Runnable onClick) {
         boolean isNeu = ThemeManager.isNeumorphism(this);
         boolean isDark = ThemeManager.isDarkGlow(this);
         Typeface outfit = getResources().getFont(R.font.outfit);
@@ -7551,6 +7949,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         rowTitle.setFontVariationSettings("'wght' 500");
         rowTitle.setDuplicateParentStateEnabled(true);
         topRow.addView(rowTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (titleHolderOut != null && titleHolderOut.length > 0) {
+            titleHolderOut[0] = rowTitle;
+        }
 
         if (tagView != null) {
             tagView.setDuplicateParentStateEnabled(true);
@@ -9696,7 +10097,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         showAsiaCountryDialog();
     }
 
-    /** Shows an Apple TV-style popup with Hijri date and Adzan settings shortcut. */
+    /** Shows an Apple TV-style popup with Hijri date, sync status, manual minute correction, and Adzan settings. */
     private void showPrayerPopup() {
         if (openMenu != null) return;
         SoundEffects.playSelect();
@@ -9710,7 +10111,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Date row: Islamic Hijri (read-only info row)
         addInputRow(rows, close, R.drawable.ic_info, "Hijriah : " + PrayerTimes.getHijriDate(), -1, null);
 
+        // Sync source & active city row (read-only info row)
+        String sourceSummary = PrayerTimes.getSyncSourceSummary(this)
+                + (PrayerTimes.hasAnyMinuteOffset(this) ? " • Koreksi" : "");
+        addInputRow(rows, close, R.drawable.ic_location, "Sumber : " + sourceSummary, -1, null);
+
         addSeparator(rows);
+
+        // Force re-sync row
+        addInputRow(rows, close, R.drawable.ic_restart, "Sinkronkan Ulang Jadwal", -1, () -> {
+            SoundEffects.playSelect();
+            closeMenu(false);
+            showToast("Menyinkronkan jadwal sholat...");
+            PrayerTimes.forceSync(MainActivity.this, () -> {
+                updatePrayerTimes();
+                Azan.schedule(MainActivity.this, AppLocationManager.getLocationName(MainActivity.this));
+                showToast("Jadwal diperbarui • " + PrayerTimes.getSyncSourceSummary(MainActivity.this));
+            }, () -> showToast("Gagal sinkronkan jadwal (cek koneksi)"));
+        });
+
+        // Manual minute offset row
+        addInputRow(rows, close, R.drawable.ic_settings, "Koreksi Waktu Sholat (± Menit)", -1, () -> {
+            SoundEffects.playSelect();
+            closeMenu(false);
+            showPrayerOffsetDialog(null);
+        });
 
         // Pengaturan Adzan shortcut
         addInputRow(rows, close, R.drawable.ic_azan, "Pengaturan & Pilihan Adzan ▶", -1, () -> {
@@ -9719,7 +10144,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             showAzanSettingsDialog();
         });
 
-        int width = (int) (270 * density);
+        int width = (int) (300 * density);
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         width = Math.max(width, panel.getMeasuredWidth());
 

@@ -16,24 +16,29 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
 /**
  * Prayer times manager synchronized with the active Weather location (AppLocationManager).
- * Fetches official Kemenag RI timetable via MyQuran API for Indonesian cities, falls back to
- * AlAdhan coordinate calendar (method=20) globally, and includes an offline astronomical fallback.
+ * Fetches official Kemenag RI timetable via MyQuran API (primary) and EQuran.id (secondary),
+ * falls back to AlAdhan coordinate calendar (method=20 with Kemenag ihtiyat tune), and includes
+ * an offline astronomical fallback plus per-prayer manual minute corrections.
  */
 final class PrayerTimes {
     private static final String TAG = "TvHome.Prayer";
@@ -42,6 +47,13 @@ final class PrayerTimes {
     private static final String KEY_DAYS_JSON = "cached_days_json";
     private static final String KEY_MONTH = "takwim_month";
     private static final String KEY_CACHED_LOC = "cached_loc_key";
+    private static final String KEY_CACHE_VERSION = "cache_version";
+    private static final int CURRENT_CACHE_VERSION = 2;
+    private static final String KEY_SOURCE_LABEL = "cached_source_label";
+    private static final String KEY_MATCHED_CITY = "cached_matched_city";
+    private static final String KEY_OFFSET_PREFIX = "offset_min_";
+    static final int MIN_OFFSET_MINUTES = -15;
+    static final int MAX_OFFSET_MINUTES = 15;
 
     static final String[] NAMES = {"Subuh", "Syuruq", "Dzuhur", "Ashar", "Maghrib", "Isya"};
     private static final String[] PRAYER_NAMES = NAMES;
@@ -106,7 +118,180 @@ final class PrayerTimes {
         return true;
     }
 
+    private static final class SyncResult {
+        final JSONObject days;
+        final String sourceLabel;
+        final String matchedCity;
+
+        SyncResult(JSONObject days, String sourceLabel, String matchedCity) {
+            this.days = days;
+            this.sourceLabel = sourceLabel;
+            this.matchedCity = matchedCity;
+        }
+    }
+
+    private static final Map<String, String> CITY_ALIAS_TO_MYQURAN = new HashMap<>();
+
+    static {
+        CITY_ALIAS_TO_MYQURAN.put("jakarta", "KOTA JAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("dki jakarta", "KOTA JAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("jakarta pusat", "KOTA JAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("jakarta selatan", "KOTA JAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("jakarta utara", "KOTA JAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("jakarta barat", "KOTA JAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("jakarta timur", "KOTA JAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("kepulauan seribu", "KAB. KEPULAUAN SERIBU");
+        CITY_ALIAS_TO_MYQURAN.put("jogja", "KOTA YOGYAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("jogjakarta", "KOTA YOGYAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("yogyakarta", "KOTA YOGYAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("kota yogyakarta", "KOTA YOGYAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("solo", "KOTA SURAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("surakarta", "KOTA SURAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("kota surakarta", "KOTA SURAKARTA");
+        CITY_ALIAS_TO_MYQURAN.put("purwokerto", "KAB. BANYUMAS");
+        CITY_ALIAS_TO_MYQURAN.put("babat", "KAB. LAMONGAN");
+        CITY_ALIAS_TO_MYQURAN.put("kuta", "KAB. BADUNG");
+        CITY_ALIAS_TO_MYQURAN.put("seminyak", "KAB. BADUNG");
+        CITY_ALIAS_TO_MYQURAN.put("canggu", "KAB. BADUNG");
+        CITY_ALIAS_TO_MYQURAN.put("nusa dua", "KAB. BADUNG");
+        CITY_ALIAS_TO_MYQURAN.put("jimbaran", "KAB. BADUNG");
+        CITY_ALIAS_TO_MYQURAN.put("mangupura", "KAB. BADUNG");
+        CITY_ALIAS_TO_MYQURAN.put("ubud", "KAB. GIANYAR");
+        CITY_ALIAS_TO_MYQURAN.put("kepanjen", "KAB. MALANG");
+        CITY_ALIAS_TO_MYQURAN.put("soreang", "KAB. BANDUNG");
+        CITY_ALIAS_TO_MYQURAN.put("ngamprah", "KAB. BANDUNG BARAT");
+        CITY_ALIAS_TO_MYQURAN.put("cikarang", "KAB. BEKASI");
+        CITY_ALIAS_TO_MYQURAN.put("cibinong", "KAB. BOGOR");
+        CITY_ALIAS_TO_MYQURAN.put("tigaraksa", "KAB. TANGERANG");
+        CITY_ALIAS_TO_MYQURAN.put("mojosari", "KAB. MOJOKERTO");
+        CITY_ALIAS_TO_MYQURAN.put("caruban", "KAB. MADIUN");
+        CITY_ALIAS_TO_MYQURAN.put("mejayan", "KAB. MADIUN");
+        CITY_ALIAS_TO_MYQURAN.put("pare", "KAB. KEDIRI");
+        CITY_ALIAS_TO_MYQURAN.put("ngasem", "KAB. KEDIRI");
+        CITY_ALIAS_TO_MYQURAN.put("kanigoro", "KAB. BLITAR");
+        CITY_ALIAS_TO_MYQURAN.put("ungaran", "KAB. SEMARANG");
+        CITY_ALIAS_TO_MYQURAN.put("slawi", "KAB. TEGAL");
+        CITY_ALIAS_TO_MYQURAN.put("kajen", "KAB. PEKALONGAN");
+        CITY_ALIAS_TO_MYQURAN.put("sumber", "KAB. CIREBON");
+        CITY_ALIAS_TO_MYQURAN.put("mungkid", "KAB. MAGELANG");
+        CITY_ALIAS_TO_MYQURAN.put("singaparna", "KAB. TASIKMALAYA");
+        CITY_ALIAS_TO_MYQURAN.put("ciruas", "KAB. SERANG");
+        CITY_ALIAS_TO_MYQURAN.put("pelabuhanratu", "KAB. SUKABUMI");
+        CITY_ALIAS_TO_MYQURAN.put("palabuhanratu", "KAB. SUKABUMI");
+        CITY_ALIAS_TO_MYQURAN.put("bangil", "KAB. PASURUAN");
+        CITY_ALIAS_TO_MYQURAN.put("kraksaan", "KAB. PROBOLINGGO");
+        CITY_ALIAS_TO_MYQURAN.put("martapura", "KAB. BANJAR");
+        CITY_ALIAS_TO_MYQURAN.put("sungguminasa", "KAB. GOWA");
+        CITY_ALIAS_TO_MYQURAN.put("lubuk pakam", "KAB. DELI SERDANG");
+        CITY_ALIAS_TO_MYQURAN.put("tenggarong", "KAB. KUTAI KARTANEGARA");
+        CITY_ALIAS_TO_MYQURAN.put("banjarbaru", "KOTA BANJARBARU");
+        CITY_ALIAS_TO_MYQURAN.put("tangerang selatan", "KOTA TANGERANG SELATAN");
+        CITY_ALIAS_TO_MYQURAN.put("tangsel", "KOTA TANGERANG SELATAN");
+        CITY_ALIAS_TO_MYQURAN.put("bsd", "KOTA TANGERANG SELATAN");
+        CITY_ALIAS_TO_MYQURAN.put("serpong", "KOTA TANGERANG SELATAN");
+        CITY_ALIAS_TO_MYQURAN.put("ciputat", "KOTA TANGERANG SELATAN");
+        CITY_ALIAS_TO_MYQURAN.put("pamulang", "KOTA TANGERANG SELATAN");
+        CITY_ALIAS_TO_MYQURAN.put("depok", "KOTA DEPOK");
+        CITY_ALIAS_TO_MYQURAN.put("batu", "KOTA BATU");
+        CITY_ALIAS_TO_MYQURAN.put("wonosari", "KAB. GUNUNGKIDUL");
+        CITY_ALIAS_TO_MYQURAN.put("wates", "KAB. KULON PROGO");
+        CITY_ALIAS_TO_MYQURAN.put("batam", "KOTA BATAM");
+        CITY_ALIAS_TO_MYQURAN.put("tanjungpinang", "KOTA TANJUNGPINANG");
+        CITY_ALIAS_TO_MYQURAN.put("tanjung pinang", "KOTA TANJUNGPINANG");
+    }
+
     private PrayerTimes() {
+    }
+
+    static int getMinuteOffset(Context context, int prayerIndex) {
+        if (context == null || prayerIndex < 0 || prayerIndex >= NAMES.length) return 0;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        int val = prefs.getInt(KEY_OFFSET_PREFIX + prayerIndex, 0);
+        return Math.max(MIN_OFFSET_MINUTES, Math.min(MAX_OFFSET_MINUTES, val));
+    }
+
+    static void setMinuteOffset(Context context, int prayerIndex, int minutes) {
+        if (context == null || prayerIndex < 0 || prayerIndex >= NAMES.length) return;
+        int clamped = Math.max(MIN_OFFSET_MINUTES, Math.min(MAX_OFFSET_MINUTES, minutes));
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (clamped == 0) {
+            prefs.edit().remove(KEY_OFFSET_PREFIX + prayerIndex).apply();
+        } else {
+            prefs.edit().putInt(KEY_OFFSET_PREFIX + prayerIndex, clamped).apply();
+        }
+    }
+
+    static void resetAllMinuteOffsets(Context context) {
+        if (context == null) return;
+        SharedPreferences.Editor ed = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
+        for (int i = 0; i < NAMES.length; i++) {
+            ed.remove(KEY_OFFSET_PREFIX + i);
+        }
+        ed.apply();
+    }
+
+    static boolean hasAnyMinuteOffset(Context context) {
+        if (context == null) return false;
+        int[] indices = {0, 2, 3, 4, 5};
+        for (int idx : indices) {
+            if (getMinuteOffset(context, idx) != 0) return true;
+        }
+        return false;
+    }
+
+    static String getOffsetsSummary(Context context) {
+        if (context == null) return "Standar (0 mnt)";
+        int[] indices = {0, 2, 3, 4, 5};
+        StringBuilder sb = new StringBuilder();
+        for (int idx : indices) {
+            int off = getMinuteOffset(context, idx);
+            if (off != 0) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(NAMES[idx]).append(off > 0 ? " +" : " ").append(off);
+            }
+        }
+        return sb.length() == 0 ? "Standar (0 mnt)" : sb.toString();
+    }
+
+    static String getSyncSourceSummary(Context context) {
+        if (context == null) return "Hitungan Offline";
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Calendar now = Calendar.getInstance();
+        int currentMonth = now.get(Calendar.YEAR) * 100 + (now.get(Calendar.MONTH) + 1);
+        String locKey = buildLocationKey(context);
+        if (!locKey.equals(prefs.getString(KEY_CACHED_LOC, ""))
+                || prefs.getInt(KEY_MONTH, 0) != currentMonth
+                || (!prefs.contains(KEY_DAYS_JSON) && !prefs.contains(KEY_JSON))) {
+            return "Hitungan Offline";
+        }
+        String src = prefs.getString(KEY_SOURCE_LABEL, "");
+        String city = prefs.getString(KEY_MATCHED_CITY, "");
+        if (src == null || src.isEmpty()) {
+            src = locKey.startsWith("ZONE:") ? "JAKIM" : "Kemenag RI";
+        }
+        if (city == null || city.isEmpty()) {
+            city = getShortZoneName(context);
+        } else {
+            city = toCleanTitleCase(city);
+        }
+        return src + " • " + city;
+    }
+
+    private static String toCleanTitleCase(String input) {
+        if (input == null || input.trim().isEmpty()) return "";
+        String[] words = input.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String w : words) {
+            if (w.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            if (w.equalsIgnoreCase("DKI") || w.equalsIgnoreCase("DI")) {
+                sb.append(w.toUpperCase(Locale.ROOT));
+            } else {
+                String lower = w.toLowerCase(Locale.ROOT);
+                sb.append(Character.toUpperCase(lower.charAt(0))).append(lower.substring(1));
+            }
+        }
+        return sb.toString();
     }
 
     private static String buildLocationKey(Context context) {
@@ -122,15 +307,20 @@ final class PrayerTimes {
 
     /** Forces an immediate background sync for the active weather location. */
     static void sync(Context context, Runnable onUpdated) {
-        syncInternal(context, onUpdated, true);
+        syncInternal(context, onUpdated, null, true);
     }
 
-    /** Refresh timetable in background if needed (when month or location changes). */
+    /** Forces an immediate sync with distinct success and failure callbacks. */
+    static void forceSync(Context context, Runnable onSuccess, Runnable onFailed) {
+        syncInternal(context, onSuccess, onFailed, true);
+    }
+
+    /** Refresh timetable in background if needed (when month, cache version, or location changes). */
     static void syncIfDue(Context context, Runnable onUpdated) {
-        syncInternal(context, onUpdated, false);
+        syncInternal(context, onUpdated, null, false);
     }
 
-    private static void syncInternal(Context context, Runnable onUpdated, boolean force) {
+    private static void syncInternal(Context context, Runnable onUpdated, Runnable onFailed, boolean force) {
         final Context appCtx = context.getApplicationContext();
         SharedPreferences prePrefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         Calendar preNow = Calendar.getInstance();
@@ -140,12 +330,14 @@ final class PrayerTimes {
         String preLocKey = buildLocationKey(appCtx);
         if (!force && preLocKey.equals(prePrefs.getString(KEY_CACHED_LOC, ""))
                 && prePrefs.getInt(KEY_MONTH, 0) == preCurrentMonth
+                && prePrefs.getInt(KEY_CACHE_VERSION, 0) == CURRENT_CACHE_VERSION
                 && (prePrefs.contains(KEY_DAYS_JSON) || prePrefs.contains(KEY_JSON))) {
             return;
         }
         if (isSyncing && !force) return;
         isSyncing = true;
         new Thread(() -> {
+            boolean synced = false;
             try {
                 SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                 Calendar now = Calendar.getInstance();
@@ -157,6 +349,7 @@ final class PrayerTimes {
 
                 if (!force && locKey.equals(cachedLoc)
                         && prefs.getInt(KEY_MONTH, 0) == currentMonth
+                        && prefs.getInt(KEY_CACHE_VERSION, 0) == CURRENT_CACHE_VERSION
                         && (prefs.contains(KEY_DAYS_JSON) || prefs.contains(KEY_JSON))) {
                     return;
                 }
@@ -169,9 +362,13 @@ final class PrayerTimes {
                                 .putString(KEY_JSON, raw)
                                 .remove(KEY_DAYS_JSON)
                                 .putInt(KEY_MONTH, currentMonth)
+                                .putInt(KEY_CACHE_VERSION, CURRENT_CACHE_VERSION)
                                 .putString(KEY_CACHED_LOC, locKey)
+                                .putString(KEY_SOURCE_LABEL, "JAKIM")
+                                .putString(KEY_MATCHED_CITY, getActiveZoneName(appCtx))
                                 .putString("cached_zone", zone)
                                 .apply();
+                        synced = true;
                         if (onUpdated != null) MAIN_HANDLER.post(onUpdated);
                         Log.i(TAG, "Synced JAKIM prayer times for zone " + zone);
                     }
@@ -180,52 +377,141 @@ final class PrayerTimes {
 
                 String locName = AppLocationManager.getLocationName(appCtx);
                 String place = AppLocationManager.getStationPlace(appCtx);
+                String province = AppLocationManager.getActiveProvince(appCtx);
                 double lat = AppLocationManager.getLatitude(appCtx);
                 double lon = AppLocationManager.getLongitude(appCtx);
 
-                JSONObject daysMap = fetchMyQuranMonth(locName, place, year, month);
-                String sourceUsed = "MyQuran/Kemenag";
-                if (daysMap == null || daysMap.length() == 0) {
-                    daysMap = fetchAlAdhanMonth(lat, lon, year, month);
-                    sourceUsed = "AlAdhan";
+                SyncResult syncResult = fetchMyQuranMonth(locName, place, year, month);
+                if (syncResult == null || syncResult.days == null || syncResult.days.length() == 0) {
+                    syncResult = fetchEQuranMonth(locName, place, province, year, month);
+                }
+                if (syncResult == null || syncResult.days == null || syncResult.days.length() == 0) {
+                    syncResult = fetchAlAdhanMonth(locName, lat, lon, year, month);
                 }
 
-                if (daysMap != null && daysMap.length() > 0) {
+                if (syncResult != null && syncResult.days != null && syncResult.days.length() > 0) {
                     prefs.edit()
-                            .putString(KEY_DAYS_JSON, daysMap.toString())
+                            .putString(KEY_DAYS_JSON, syncResult.days.toString())
                             .putInt(KEY_MONTH, currentMonth)
+                            .putInt(KEY_CACHE_VERSION, CURRENT_CACHE_VERSION)
                             .putString(KEY_CACHED_LOC, locKey)
+                            .putString(KEY_SOURCE_LABEL, syncResult.sourceLabel)
+                            .putString(KEY_MATCHED_CITY, syncResult.matchedCity)
                             .apply();
+                    synced = true;
                     if (onUpdated != null) {
                         MAIN_HANDLER.post(onUpdated);
                     }
-                    Log.i(TAG, "Synced prayer times via " + sourceUsed + " for " + locName);
+                    Log.i(TAG, "Synced prayer times via " + syncResult.sourceLabel + " (" + syncResult.matchedCity + ") for " + locName);
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Prayer sync offline/failed: " + e.getMessage());
             } finally {
                 isSyncing = false;
+                if (!synced && force && onFailed != null) {
+                    MAIN_HANDLER.post(onFailed);
+                }
             }
         }, "prayer-sync").start();
     }
 
-    private static JSONObject fetchMyQuranMonth(String locName, String place, int year, int month) {
-        try {
-            Set<String> candidates = new LinkedHashSet<>();
-            addCityCandidates(candidates, locName);
-            if (place != null && !place.isEmpty()) {
-                for (String part : place.split(",")) {
-                    String trimmed = part.trim();
-                    if (trimmed.startsWith("Kab.") || trimmed.startsWith("Kota")) {
-                        addCityCandidates(candidates, trimmed);
-                    }
-                }
+    private static boolean hasKabPrefix(String text) {
+        if (text == null) return false;
+        String lower = text.trim().toLowerCase(Locale.ROOT);
+        return lower.startsWith("kab.") || lower.startsWith("kab ") || lower.startsWith("kabupaten ")
+                || lower.contains("kab. ") || lower.contains("kabupaten ") || lower.contains("regency");
+    }
+
+    private static boolean hasKotaPrefix(String text) {
+        if (text == null) return false;
+        String lower = text.trim().toLowerCase(Locale.ROOT);
+        return lower.startsWith("kota ") || lower.contains("kota ") || lower.contains("city of");
+    }
+
+    private static String stripAdminNoise(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        int paren = s.indexOf('(');
+        if (paren > 0) s = s.substring(0, paren).trim();
+        int comma = s.indexOf(',');
+        if (comma > 0) s = s.substring(0, comma).trim();
+        s = s.replaceFirst("(?i)^(Kabupaten|Kab\\.?|Kota|Kecamatan|Kec\\.?|Regency\\s+of|City\\s+of|Alun-Alun|Pusat\\s+Kota)\\s+", "").trim();
+        return s;
+    }
+
+    private static String lookupAlias(String raw) {
+        if (raw == null) return null;
+        String norm = raw.trim().toLowerCase(Locale.ROOT);
+        int paren = norm.indexOf('(');
+        if (paren > 0) norm = norm.substring(0, paren).trim();
+        int comma = norm.indexOf(',');
+        if (comma > 0) norm = norm.substring(0, comma).trim();
+        if (CITY_ALIAS_TO_MYQURAN.containsKey(norm)) {
+            return CITY_ALIAS_TO_MYQURAN.get(norm);
+        }
+        String stripped = stripAdminNoise(norm).toLowerCase(Locale.ROOT);
+        return CITY_ALIAS_TO_MYQURAN.get(stripped);
+    }
+
+    private static boolean containsWholeWordUpper(String haystackUpper, String wordUpper) {
+        if (haystackUpper == null || wordUpper == null || wordUpper.isEmpty()) return false;
+        if (haystackUpper.equals(wordUpper)) return true;
+        if (haystackUpper.endsWith(" " + wordUpper)) return true;
+        if (haystackUpper.startsWith(wordUpper + " ")) return true;
+        return haystackUpper.contains(" " + wordUpper + " ");
+    }
+
+    private static List<String> buildCityQueryCandidates(String locName, String place) {
+        Set<String> candidates = new LinkedHashSet<>();
+        String aliasLoc = lookupAlias(locName);
+        if (aliasLoc != null) candidates.add(aliasLoc);
+
+        if (place != null && !place.isEmpty()) {
+            for (String part : place.split(",")) {
+                String aliasPart = lookupAlias(part);
+                if (aliasPart != null) candidates.add(aliasPart);
             }
+        }
+
+        addCityCandidates(candidates, locName);
+        if (place != null && !place.isEmpty()) {
+            String[] parts = place.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                String trimmed = parts[i].trim();
+                if (trimmed.isEmpty()) continue;
+                // Skip last segment if there are multiple segments and it looks like province/country
+                if (parts.length >= 2 && i == parts.length - 1
+                        && !hasKabPrefix(trimmed) && !hasKotaPrefix(trimmed)) {
+                    continue;
+                }
+                if (hasKabPrefix(trimmed)) {
+                    String clean = stripAdminNoise(trimmed);
+                    if (!clean.isEmpty()) candidates.add("KAB. " + clean.toUpperCase(Locale.ROOT));
+                } else if (hasKotaPrefix(trimmed)) {
+                    String clean = stripAdminNoise(trimmed);
+                    if (!clean.isEmpty()) candidates.add("KOTA " + clean.toUpperCase(Locale.ROOT));
+                }
+                addCityCandidates(candidates, trimmed);
+            }
+        }
+        return new ArrayList<>(candidates);
+    }
+
+    private static SyncResult fetchMyQuranMonth(String locName, String place, int year, int month) {
+        try {
+            boolean preferKab = hasKabPrefix(locName) || hasKabPrefix(place);
+            List<String> candidates = buildCityQueryCandidates(locName, place);
 
             String cityId = null;
+            String matchedLokasi = null;
             for (String q : candidates) {
                 if (q.length() < 3) continue;
-                String encoded = URLEncoder.encode(q, "UTF-8").replace("+", "%20");
+                String qUpper = q.toUpperCase(Locale.ROOT);
+                boolean exactPrefixRequired = qUpper.startsWith("KOTA ") || qUpper.startsWith("KAB. ");
+                String apiKeyword = exactPrefixRequired ? stripAdminNoise(qUpper) : q;
+                if (apiKeyword.length() < 3) continue;
+
+                String encoded = URLEncoder.encode(apiKeyword, "UTF-8").replace("+", "%20");
                 String searchBody = httpGet("https://api.myquran.com/v2/sholat/kota/cari/" + encoded);
                 if (searchBody == null) continue;
                 JSONObject searchJson = new JSONObject(searchBody);
@@ -233,19 +519,47 @@ final class PrayerTimes {
                 JSONArray data = searchJson.optJSONArray("data");
                 if (data == null || data.length() == 0) continue;
 
-                String qUpper = q.toUpperCase(Locale.ROOT);
-                for (int i = 0; i < data.length(); i++) {
-                    JSONObject item = data.optJSONObject(i);
-                    if (item == null) continue;
-                    String lokasi = item.optString("lokasi", "").toUpperCase(Locale.ROOT);
-                    if (lokasi.equals("KOTA " + qUpper) || lokasi.equals("KAB. " + qUpper) || lokasi.equals(qUpper)) {
-                        cityId = item.optString("id", null);
-                        break;
+                if (exactPrefixRequired) {
+                    for (int i = 0; i < data.length(); i++) {
+                        JSONObject item = data.optJSONObject(i);
+                        if (item == null) continue;
+                        String lokasi = item.optString("lokasi", "").toUpperCase(Locale.ROOT);
+                        if (lokasi.equals(qUpper)) {
+                            cityId = item.optString("id", null);
+                            matchedLokasi = lokasi;
+                            break;
+                        }
                     }
-                }
-                if (cityId == null) {
-                    JSONObject first = data.optJSONObject(0);
-                    if (first != null) cityId = first.optString("id", null);
+                } else {
+                    String[] priorityTargets = preferKab
+                            ? new String[]{"KAB. " + qUpper, qUpper, "KOTA " + qUpper}
+                            : new String[]{"KOTA " + qUpper, qUpper, "KAB. " + qUpper};
+
+                    for (String target : priorityTargets) {
+                        for (int i = 0; i < data.length(); i++) {
+                            JSONObject item = data.optJSONObject(i);
+                            if (item == null) continue;
+                            String lokasi = item.optString("lokasi", "").toUpperCase(Locale.ROOT);
+                            if (lokasi.equals(target)) {
+                                cityId = item.optString("id", null);
+                                matchedLokasi = lokasi;
+                                break;
+                            }
+                        }
+                        if (cityId != null) break;
+                    }
+
+                    // Only accept single-result fuzzy match if it matches as a whole word (avoid Kuta -> Kutai)
+                    if (cityId == null && data.length() == 1) {
+                        JSONObject only = data.optJSONObject(0);
+                        if (only != null) {
+                            String lokasi = only.optString("lokasi", "").toUpperCase(Locale.ROOT);
+                            if (containsWholeWordUpper(lokasi, qUpper)) {
+                                cityId = only.optString("id", null);
+                                matchedLokasi = lokasi;
+                            }
+                        }
+                    }
                 }
                 if (cityId != null && !cityId.isEmpty()) break;
             }
@@ -279,17 +593,115 @@ final class PrayerTimes {
                 times.put(cleanHhMm(row.optString("isya", "")));
                 result.put(String.valueOf(dayNum), times);
             }
-            return result;
+            if (matchedLokasi == null || matchedLokasi.isEmpty()) {
+                matchedLokasi = dataObj.optString("lokasi", locName);
+            }
+            return new SyncResult(result, "Kemenag RI", matchedLokasi);
         } catch (Exception e) {
             Log.w(TAG, "MyQuran fetch failed: " + e.getMessage());
             return null;
         }
     }
 
-    private static JSONObject fetchAlAdhanMonth(double lat, double lon, int year, int month) {
+    private static String normalizeEQuranProvince(String rawProvince) {
+        if (rawProvince == null || rawProvince.trim().isEmpty()) return "Jawa Timur";
+        String p = rawProvince.trim();
+        String lower = p.toLowerCase(Locale.ROOT);
+        if (lower.contains("yogyakarta") || lower.equals("diy")) return "D.I. Yogyakarta";
+        if (lower.contains("jakarta")) return "DKI Jakarta";
+        if (lower.contains("bangka belitung")) return "Kepulauan Bangka Belitung";
+        if (lower.equals("kepri") || lower.contains("kepulauan riau")) return "Kepulauan Riau";
+        if (lower.contains("aceh") || lower.equals("nad")) return "Aceh";
+        if (lower.equals("sumut")) return "Sumatera Utara";
+        if (lower.equals("sumbar")) return "Sumatera Barat";
+        if (lower.equals("sumsel")) return "Sumatera Selatan";
+        if (lower.equals("jabar")) return "Jawa Barat";
+        if (lower.equals("jateng")) return "Jawa Tengah";
+        if (lower.equals("jatim")) return "Jawa Timur";
+        if (lower.equals("kalbar")) return "Kalimantan Barat";
+        if (lower.equals("kalsel")) return "Kalimantan Selatan";
+        if (lower.equals("kalteng")) return "Kalimantan Tengah";
+        if (lower.equals("kaltim")) return "Kalimantan Timur";
+        if (lower.equals("kalut") || lower.equals("kaltara")) return "Kalimantan Utara";
+        if (lower.equals("sulut")) return "Sulawesi Utara";
+        if (lower.equals("sulteng")) return "Sulawesi Tengah";
+        if (lower.equals("sulsel")) return "Sulawesi Selatan";
+        if (lower.equals("sultra")) return "Sulawesi Tenggara";
+        if (lower.equals("sulbar")) return "Sulawesi Barat";
+        if (lower.equals("ntb")) return "Nusa Tenggara Barat";
+        if (lower.equals("ntt")) return "Nusa Tenggara Timur";
+        return toCleanTitleCase(p);
+    }
+
+    private static SyncResult fetchEQuranMonth(String locName, String place, String province, int year, int month) {
         try {
+            String prov = normalizeEQuranProvince(province);
+            boolean preferKab = hasKabPrefix(locName) || hasKabPrefix(place);
+            List<String> rawCandidates = buildCityQueryCandidates(locName, place);
+            Set<String> kabkotaTargets = new LinkedHashSet<>();
+
+            for (String q : rawCandidates) {
+                String qUpper = q.toUpperCase(Locale.ROOT);
+                if (qUpper.startsWith("KOTA ") || qUpper.startsWith("KAB. ")) {
+                    kabkotaTargets.add(toCleanTitleCase(q));
+                } else {
+                    String title = toCleanTitleCase(q);
+                    if (preferKab) {
+                        kabkotaTargets.add("Kab. " + title);
+                        kabkotaTargets.add("Kota " + title);
+                    } else {
+                        kabkotaTargets.add("Kota " + title);
+                        kabkotaTargets.add("Kab. " + title);
+                    }
+                }
+                if (kabkotaTargets.size() >= 6) break;
+            }
+
+            for (String kabkota : kabkotaTargets) {
+                JSONObject payload = new JSONObject();
+                payload.put("provinsi", prov);
+                payload.put("kabkota", kabkota);
+                payload.put("bulan", month);
+                payload.put("tahun", year);
+
+                String body = httpPostJson("https://equran.id/api/v2/shalat", payload.toString());
+                if (body == null) continue;
+                JSONObject root = new JSONObject(body);
+                if (root.optInt("code", 0) != 200) continue;
+                JSONObject dataObj = root.optJSONObject("data");
+                if (dataObj == null) continue;
+                JSONArray jadwal = dataObj.optJSONArray("jadwal");
+                if (jadwal == null || jadwal.length() == 0) continue;
+
+                JSONObject result = new JSONObject();
+                for (int i = 0; i < jadwal.length(); i++) {
+                    JSONObject row = jadwal.optJSONObject(i);
+                    if (row == null) continue;
+                    int dayNum = row.optInt("tanggal", i + 1);
+                    JSONArray times = new JSONArray();
+                    times.put(cleanHhMm(row.optString("subuh", "")));
+                    times.put(cleanHhMm(row.optString("terbit", "")));
+                    times.put(cleanHhMm(row.optString("dzuhur", "")));
+                    times.put(cleanHhMm(row.optString("ashar", "")));
+                    times.put(cleanHhMm(row.optString("maghrib", "")));
+                    times.put(cleanHhMm(row.optString("isya", "")));
+                    result.put(String.valueOf(dayNum), times);
+                }
+                String resolvedCity = dataObj.optString("kabkota", kabkota);
+                return new SyncResult(result, "Kemenag RI (EQuran)", resolvedCity);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "EQuran fetch failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    private static SyncResult fetchAlAdhanMonth(String locName, double lat, double lon, int year, int month) {
+        try {
+            // Apply Kemenag RI standard ihtiyat safety rounding (+2/+3 min) via tune parameter:
+            // Imsak,Fajr(+2),Sunrise,Dhuhr(+3),Asr(+2),Maghrib(+3),Sunset,Isha(+2),Midnight
             String url = String.format(Locale.ROOT,
-                    "https://api.aladhan.com/v1/calendar/%d/%d?latitude=%.4f&longitude=%.4f&method=20",
+                    "https://api.aladhan.com/v1/calendar/%d/%d?latitude=%.4f&longitude=%.4f&method=20&tune=0,2,0,3,2,3,0,2,0",
                     year, month, lat, lon);
             String body = httpGet(url);
             if (body == null) return null;
@@ -321,7 +733,7 @@ final class PrayerTimes {
                 times.put(cleanHhMm(timings.optString("Isha", "")));
                 result.put(String.valueOf(dayNum), times);
             }
-            return result;
+            return new SyncResult(result, "AlAdhan (Kemenag)", locName != null ? locName : "");
         } catch (Exception e) {
             Log.w(TAG, "AlAdhan fetch failed: " + e.getMessage());
             return null;
@@ -330,12 +742,7 @@ final class PrayerTimes {
 
     private static void addCityCandidates(Set<String> out, String raw) {
         if (raw == null) return;
-        String s = raw.trim();
-        int paren = s.indexOf('(');
-        if (paren > 0) s = s.substring(0, paren).trim();
-        int comma = s.indexOf(',');
-        if (comma > 0) s = s.substring(0, comma).trim();
-        s = s.replaceFirst("(?i)^(Kabupaten|Kab\\.?|Kota|Kecamatan|Kec\\.?)\\s+", "").trim();
+        String s = stripAdminNoise(raw);
         if (!s.isEmpty()) out.add(s);
     }
 
@@ -366,6 +773,36 @@ final class PrayerTimes {
             conn.setReadTimeout(8000);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
+            if (conn.getResponseCode() == 200) {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) sb.append(line);
+                    return sb.toString();
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return null;
+    }
+
+    private static String httpPostJson(String urlStr, String jsonBody) {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("Accept", "application/json");
+            byte[] bytes = jsonBody.getBytes(StandardCharsets.UTF_8);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(bytes);
+            }
             if (conn.getResponseCode() == 200) {
                 try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
                     StringBuilder sb = new StringBuilder();
@@ -621,8 +1058,14 @@ final class PrayerTimes {
 
     private static long[] getTimesForDate(Context context, Calendar cal) {
         long[] cached = getCachedTimesForDate(context, cal);
-        if (cached != null && cached.length == 6) return cached;
-        return calculateFallback(context, cal);
+        long[] base = (cached != null && cached.length == 6) ? cached : calculateFallback(context, cal);
+        if (context == null || base == null) return base;
+        long[] adjusted = new long[base.length];
+        for (int i = 0; i < base.length; i++) {
+            int offsetMin = getMinuteOffset(context, i);
+            adjusted[i] = base[i] + (offsetMin * 60_000L);
+        }
+        return adjusted;
     }
 
     private static long[] getCachedTimesForDate(Context context, Calendar cal) {
