@@ -10199,7 +10199,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         gridRv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         gridRv.setVerticalScrollBarEnabled(false);
         gridRv.setClipToPadding(false);
-        gridRv.setClipChildren(true);
+        gridRv.setClipChildren(false);
         gridRv.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         gridRv.setPadding(gridPad, gridPad, gridPad, gridPad);
         final int[] pendingFocusPos = {-1};
@@ -10445,7 +10445,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
 
         gridRv.setAdapter(new DrawerAdapter(appList));
-        panel.addView(gridRv, new LinearLayout.LayoutParams(
+        FrameLayout gridClipWrap = new FrameLayout(this);
+        gridClipWrap.setClipChildren(true);
+        gridClipWrap.setClipToPadding(true);
+        gridClipWrap.addView(gridRv, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        panel.addView(gridClipWrap, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         appDrawerOverlay = overlay;
