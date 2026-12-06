@@ -2563,6 +2563,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 pill.setBackground(null);
             }
         }
+        syncTopPillMargins();
+    }
+
+    /** Ensures the leftmost visible button inside topButtons has 0 marginStart so it sits concentrically against the left curve. */
+    private void syncTopPillMargins() {
+        ViewGroup container = findViewById(R.id.topButtons);
+        if (container == null) return;
+        int gap = Math.round(4f * density);
+        boolean firstVisible = true;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            ViewGroup.LayoutParams lp = child.getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                int desired = firstVisible ? 0 : gap;
+                if (mlp.getMarginStart() != desired) {
+                    mlp.setMarginStart(desired);
+                    child.setLayoutParams(mlp);
+                }
+            }
+            firstVisible = false;
+        }
     }
 
     /**
@@ -10275,6 +10298,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         }
         btnInputs.setVisibility(any ? View.VISIBLE : View.GONE);
+        syncTopPillMargins();
     }
 
     /** The Live TV app's launch intent: leanback entry point, configured action, or standard launcher fallback. */
