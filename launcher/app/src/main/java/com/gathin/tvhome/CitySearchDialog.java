@@ -192,7 +192,8 @@ public final class CitySearchDialog {
 
         final LinearLayout resultsContainer = new LinearLayout(activity);
         resultsContainer.setOrientation(LinearLayout.VERTICAL);
-        resultsContainer.setPadding(0, dp(10, density), 0, dp(4, density));
+        resultsContainer.setPadding(dp(4, density), dp(4, density), dp(4, density), dp(4, density));
+        resultsContainer.setBackground(MainActivity.createGroupedSectionCardBg(activity, density));
         resultsScroll.addView(resultsContainer, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -202,6 +203,7 @@ public final class CitySearchDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
+        scrollLp.topMargin = dp(10, density);
         root.addView(resultsScroll, scrollLp);
 
         builder.setView(root);
@@ -236,7 +238,7 @@ public final class CitySearchDialog {
                 row.setPadding(dp(14, density), dp(9, density), dp(14, density), dp(9, density));
                 row.setFocusable(true);
                 row.setClickable(true);
-                row.setBackground(createCityRowBackground(density, isDark, isNeu));
+                row.setBackground(MainActivity.createGroupedRowBackground(activity, density, false));
 
                 TextView cityTitle = new TextView(activity);
                 cityTitle.setText(station.name);
@@ -287,11 +289,13 @@ public final class CitySearchDialog {
                     }
                 });
 
+                if (i > 0) {
+                    MainActivity.addGroupedDivider(activity, resultsContainer, density);
+                }
                 LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
                 );
-                rowLp.bottomMargin = dp(6, density);
                 resultsContainer.addView(row, rowLp);
             }
 

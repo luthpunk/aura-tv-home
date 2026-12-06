@@ -251,6 +251,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private LinearLayout footballMiniRow;
     private TextView footballLiveCaption, footballTopStatus, footballLiveHome, footballLiveAway, footballLiveScore;
     private ImageView footballLiveHomeLogo, footballLiveAwayLogo;
+    private String lastFootballMiniSignature = "";
     private ImageView minFootIcon;
     private TextView footballMarqueeText;
     private Surface liveSurface;
@@ -4651,46 +4652,56 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
             }
 
-            // Row 2: Horizontal Scrollable Mini Cards (preserve focus & scrollX across minuteTick refreshes)
+            // Row 2: Horizontal Scrollable Mini Cards (only rebuild when match list or theme actually changes — zero scroll reset on minuteTick!)
             if (footballMiniRow != null) {
-                int focusedMiniIdx = -1;
-                for (int i = 0; i < footballMiniRow.getChildCount(); i++) {
-                    View c = footballMiniRow.getChildAt(i);
-                    if (c != null && c.hasFocus()) {
-                        focusedMiniIdx = i;
-                        break;
-                    }
-                }
-                final int prevScrollX = (footballMiniScroll != null) ? footballMiniScroll.getScrollX() : 0;
-                footballMiniRow.removeAllViews();
-                boolean isDockRow = (lastFocused < COLUMNS);
                 int count = Math.max(0, Math.min(matches.size() - 1, 12));
-                if (count == 0) {
-                    // Show 2 clean placeholder mini cards so footprint stays visually balanced
-                    for (int p = 0; p < 2; p++) {
-                        LinearLayout card = createFootballMiniCard(null, p, 2, isNeu, isNeuDark, isDark,
-                                teamColor, timeColor, liveColor, leagueCaptionColor, isDockRow);
-                        footballMiniRow.addView(card);
-                    }
-                } else {
-                    for (int i = 0; i < count; i++) {
-                        FootballScheduleManager.MatchItem m = matches.get(i + 1);
-                        LinearLayout card = createFootballMiniCard(m, i, count, isNeu, isNeuDark, isDark,
-                                teamColor, timeColor, liveColor, leagueCaptionColor, isDockRow);
-                        footballMiniRow.addView(card);
-                    }
+                StringBuilder sig = new StringBuilder();
+                sig.append(ThemeManager.getActiveTheme(this)).append('|').append(filter).append('|').append(count);
+                for (int i = 0; i < count; i++) {
+                    FootballScheduleManager.MatchItem m = matches.get(i + 1);
+                    sig.append('|').append(m.id).append(':').append(m.isLive ? 1 : 0)
+                            .append(':').append(m.homeScore).append('-').append(m.awayScore)
+                            .append(':').append(m.statusDetail).append(':').append(m.timeStr);
                 }
-                if (focusedMiniIdx >= 0 && footballMiniRow.getChildCount() > 0) {
-                    int restoreIdx = Math.min(focusedMiniIdx, footballMiniRow.getChildCount() - 1);
-                    View target = footballMiniRow.getChildAt(restoreIdx);
-                    if (target != null) target.requestFocus();
+                String newSig = sig.toString();
+                if (!newSig.equals(lastFootballMiniSignature) || footballMiniRow.getChildCount() == 0) {
+                    boolean filterChanged = !lastFootballMiniSignature.contains("|" + filter + "|");
+                    lastFootballMiniSignature = newSig;
+                    int focusedMiniIdx = -1;
+                    for (int i = 0; i < footballMiniRow.getChildCount(); i++) {
+                        View c = footballMiniRow.getChildAt(i);
+                        if (c != null && c.hasFocus()) {
+                            focusedMiniIdx = i;
+                            break;
+                        }
+                    }
+                    final int prevScrollX = (footballMiniScroll != null && !filterChanged) ? footballMiniScroll.getScrollX() : 0;
+                    footballMiniRow.removeAllViews();
+                    boolean isDockRow = (lastFocused < COLUMNS);
+                    if (count == 0) {
+                        for (int p = 0; p < 2; p++) {
+                            LinearLayout card = createFootballMiniCard(null, p, 2, isNeu, isNeuDark, isDark,
+                                    teamColor, timeColor, liveColor, leagueCaptionColor, isDockRow);
+                            footballMiniRow.addView(card);
+                        }
+                    } else {
+                        for (int i = 0; i < count; i++) {
+                            FootballScheduleManager.MatchItem m = matches.get(i + 1);
+                            LinearLayout card = createFootballMiniCard(m, i, count, isNeu, isNeuDark, isDark,
+                                    teamColor, timeColor, liveColor, leagueCaptionColor, isDockRow);
+                            footballMiniRow.addView(card);
+                        }
+                    }
+                    if (focusedMiniIdx >= 0 && footballMiniRow.getChildCount() > 0) {
+                        int restoreIdx = Math.min(focusedMiniIdx, footballMiniRow.getChildCount() - 1);
+                        View target = footballMiniRow.getChildAt(restoreIdx);
+                        if (target != null) target.requestFocus();
+                    }
                     if (footballMiniScroll != null) {
                         footballMiniScroll.post(() -> {
                             if (footballMiniScroll != null) footballMiniScroll.scrollTo(prevScrollX, 0);
                         });
                     }
-                } else if (footballMiniScroll != null) {
-                    footballMiniScroll.scrollTo(0, 0);
                 }
             }
         }
@@ -5257,12 +5268,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         searchLp.bottomMargin = Math.round(10 * density);
         card.addView(searchBox, searchLp);
 
-        // Scrollable Results List
+        // Scrollable Results List (1 grouped section card with hairline dividers)
         final ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        final LinearLayout listBox = new LinearLayout(this);
-        listBox.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout listBox = createGroupedSectionCard(this, density);
         scroll.addView(listBox, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
@@ -5324,36 +5334,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             row.setClickable(true);
             row.setPadding(Math.round(14 * density), Math.round(10 * density), Math.round(14 * density), Math.round(10 * density));
 
-            StateListDrawable bg = new StateListDrawable();
-            if (isNeu) {
-                NeumorphicDrawable onNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_RECESSED, false);
-                NeumorphicDrawable offNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false);
-                bg.addState(new int[]{android.R.attr.state_focused}, onNeu);
-                bg.addState(new int[]{}, offNeu);
-            } else if (isDark) {
-                GradientDrawable on = new GradientDrawable();
-                on.setColor(0xFF05070B);
-                on.setCornerRadius(10 * density);
-                on.setStroke(Math.max(1, Math.round(1.5f * density)), 0xFF00F0FF);
-                GradientDrawable off = new GradientDrawable();
-                off.setColor(selected ? 0x2200F0FF : 0xFF10121A);
-                off.setCornerRadius(10 * density);
-                off.setStroke(Math.max(1, Math.round(1f * density)), selected ? 0x5500F0FF : 0x1EFFFFFF);
-                bg.addState(new int[]{android.R.attr.state_focused}, on);
-                bg.addState(new int[]{}, off);
-            } else {
-                GradientDrawable on = new GradientDrawable();
-                on.setColor(0x40FFFFFF);
-                on.setCornerRadius(10 * density);
-                on.setStroke(Math.max(1, Math.round(1.5f * density)), 0xCCFFFFFF);
-                GradientDrawable off = new GradientDrawable();
-                off.setColor(selected ? 0x24FFFFFF : 0x12FFFFFF);
-                off.setCornerRadius(10 * density);
-                off.setStroke(Math.max(1, Math.round(1f * density)), selected ? 0x66FFFFFF : 0x28FFFFFF);
-                bg.addState(new int[]{android.R.attr.state_focused}, on);
-                bg.addState(new int[]{}, off);
-            }
-            row.setBackground(bg);
+            row.setBackground(createGroupedRowBackground(this, density, selected));
 
             LinearLayout textCol = new LinearLayout(this);
             textCol.setOrientation(LinearLayout.VERTICAL);
@@ -5430,9 +5411,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 TvToast.show(this, "⚽ Jadwal diubah ke: " + FootballScheduleManager.getLeagueDisplayName(code));
             });
 
+            if (listBox.getChildCount() > 0) {
+                addGroupedDivider(this, listBox, density);
+            }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = Math.round(6 * density);
             listBox.addView(row, lp);
         };
 
@@ -6887,8 +6870,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout list = new LinearLayout(ctx);
-        list.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout list = createGroupedSectionCard(ctx, density);
 
         AlertDialog[] dialogHolder = new AlertDialog[1];
         View[] viewToFocus = new View[1];
@@ -6903,41 +6885,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             row.setClickable(true);
             row.setPadding((int) (16 * density), (int) (10 * density), (int) (16 * density), (int) (10 * density));
 
-            StateListDrawable bg = new StateListDrawable();
-            if (isNeu) {
-                NeumorphicDrawable onNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_RECESSED, false);
-                NeumorphicDrawable offNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false);
-                bg.addState(new int[]{android.R.attr.state_focused}, onNeu);
-                bg.addState(new int[]{}, offNeu);
-            } else if (isDark) {
-                GradientDrawable on = new GradientDrawable();
-                on.setColor(0xFF05070B);
-                on.setCornerRadius(10 * density);
-                on.setStroke(Math.max(1, Math.round(1.2f * density)), 0xFF00F0FF);
-
-                GradientDrawable off = new GradientDrawable();
-                off.setColor(isActive ? 0x2200F0FF : 0xFF10121A);
-                off.setCornerRadius(10 * density);
-                off.setStroke(Math.max(1, Math.round(1.0f * density)), isActive ? 0x5500F0FF : 0x1EFFFFFF);
-
-                bg.addState(new int[]{android.R.attr.state_focused}, on);
-                bg.addState(new int[]{}, off);
-            } else {
-                // Frosted Glass: translucent white glass highlight with crisp white glass rim
-                GradientDrawable on = new GradientDrawable();
-                on.setColor(0x40FFFFFF);
-                on.setCornerRadius(10 * density);
-                on.setStroke(Math.max(1, Math.round(1.5f * density)), 0xCCFFFFFF);
-
-                GradientDrawable off = new GradientDrawable();
-                off.setColor(isActive ? 0x24FFFFFF : 0x12FFFFFF);
-                off.setCornerRadius(10 * density);
-                off.setStroke(Math.max(1, Math.round(1.0f * density)), isActive ? 0x66FFFFFF : 0x28FFFFFF);
-
-                bg.addState(new int[]{android.R.attr.state_focused}, on);
-                bg.addState(new int[]{}, off);
-            }
-            row.setBackground(bg);
+            row.setBackground(createGroupedRowBackground(ctx, density, isActive));
 
             LinearLayout topRow = new LinearLayout(ctx);
             topRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -7007,9 +6955,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 row.addView(rowSub);
             }
 
+            if (i > 0) {
+                addGroupedDivider(ctx, list, density);
+            }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = (int) (7 * density);
             list.addView(row, lp);
 
             if (isActive && viewToFocus[0] == null) {
@@ -7194,6 +7144,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         leftCol.setLayoutParams(leftLp);
 
         leftCol.addView(createDialogSectionHeader("WAKTU SHOLAT"));
+        LinearLayout prayerGroupCard = createGroupedSectionCard(this, density);
         final int[] prayers = {0, 2, 3, 4, 5};
         final String[] prayerLabels = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
         final TextView[] prayerTitleViews = new TextView[prayers.length];
@@ -7225,8 +7176,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             );
             prayerTitleViews[i] = pTitleHolder[0];
             updatePrayerTag(prayerTag, Azan.on(this, pIdx));
-            leftCol.addView(prayerRow);
+            if (i > 0) addGroupedDivider(this, prayerGroupCard, density);
+            prayerGroupCard.addView(prayerRow);
         }
+        leftCol.addView(prayerGroupCard);
         twoCols.addView(leftCol);
 
         // Subtle vertical divider
@@ -7283,6 +7236,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         };
 
         rightCol.addView(createDialogSectionHeader("PENGATURAN & AUDIO"));
+        LinearLayout settingsGroupCard = createGroupedSectionCard(this, density);
         final TextView masterStatusTag = new TextView(this);
         LinearLayout masterRow = createDialogRow(
                 "Notifikasi Popup Adzan",
@@ -7300,7 +7254,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
         );
         updateMasterTag(masterStatusTag, Azan.isMasterEnabled(this));
-        rightCol.addView(masterRow);
+        settingsGroupCard.addView(masterRow);
+        addGroupedDivider(this, settingsGroupCard, density);
 
         final TextView soundTag = new TextView(this);
         final TextView[] soundSubHolder = new TextView[1];
@@ -7325,7 +7280,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         soundTag.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
                 isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
                         : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
-        rightCol.addView(soundRow);
+        settingsGroupCard.addView(soundRow);
+        addGroupedDivider(this, settingsGroupCard, density);
 
         final TextView offsetTag = new TextView(this);
         LinearLayout offsetRow = createDialogRow(
@@ -7346,7 +7302,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         offsetTag.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
                 isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
                         : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
-        rightCol.addView(offsetRow);
+        settingsGroupCard.addView(offsetRow);
+        addGroupedDivider(this, settingsGroupCard, density);
 
         final TextView syncTag = new TextView(this);
         LinearLayout syncRow = createDialogRow(
@@ -7376,9 +7333,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         syncTag.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
                 isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
                         : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
-        rightCol.addView(syncRow);
+        settingsGroupCard.addView(syncRow);
+        LinearLayout.LayoutParams sgLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sgLp.bottomMargin = Math.round(10 * density);
+        rightCol.addView(settingsGroupCard, sgLp);
 
         rightCol.addView(createDialogSectionHeader("PRATINJAU"));
+        LinearLayout previewGroupCard = createGroupedSectionCard(this, density);
         final TextView testTag = new TextView(this);
         LinearLayout testRow = createDialogRow(
                 "Uji Popup Adzan",
@@ -7401,7 +7362,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         testTag.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
                 isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
                         : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
-        rightCol.addView(testRow);
+        previewGroupCard.addView(testRow);
+        rightCol.addView(previewGroupCard);
 
         twoCols.addView(rightCol);
         scroll.addView(twoCols);
@@ -7471,8 +7433,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
 
-        LinearLayout listCol = new LinearLayout(this);
-        listCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout listCol = createGroupedSectionCard(this, density);
 
         final int[] prayers = {0, 2, 3, 4, 5};
         final String[] prayerLabels = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
@@ -7516,12 +7477,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding((int) (14 * density), (int) (8 * density), (int) (12 * density), (int) (8 * density));
-            GradientDrawable rowBg = new GradientDrawable();
-            rowBg.setCornerRadius(10 * density);
-            rowBg.setColor(isNeu ? ThemeManager.neu(0x12000000) : 0x0DFFFFFF);
-            row.setBackground(rowBg);
+            if (i > 0) addGroupedDivider(this, listCol, density);
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rowLp.bottomMargin = (int) (6 * density);
             row.setLayoutParams(rowLp);
 
             TextView nameTv = new TextView(this);
@@ -7809,6 +7766,87 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return tv;
     }
 
+    /** Higher-contrast grouped section card background (1 card per section, Apple TV / iOS style). */
+    static GradientDrawable createGroupedSectionCardBg(Context ctx, float density) {
+        boolean isNeu = ThemeManager.isNeumorphism(ctx);
+        boolean isNeuDark = ThemeManager.isNeumorphismDark(ctx);
+        boolean isDark = ThemeManager.isDarkGlow(ctx);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(14f * density);
+        if (isNeu) {
+            bg.setColor(isNeuDark ? 0xFF1F2534 : 0xFFE3E7EE);
+            bg.setStroke(Math.max(1, Math.round(1.0f * density)), isNeuDark ? 0x26FFFFFF : 0x22000000);
+        } else if (isDark) {
+            bg.setColor(0xFF0E121C);
+            bg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x3300F0FF);
+        } else {
+            bg.setColor(0x52090E18);
+            bg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x3BFFFFFF);
+        }
+        return bg;
+    }
+
+    static LinearLayout createGroupedSectionCard(Context ctx, float density) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(4 * density);
+        box.setPadding(pad, pad, pad, pad);
+        box.setBackground(createGroupedSectionCardBg(ctx, density));
+        return box;
+    }
+
+    static void addGroupedDivider(Context ctx, LinearLayout container, float density) {
+        boolean isNeu = ThemeManager.isNeumorphism(ctx);
+        boolean isDark = ThemeManager.isDarkGlow(ctx);
+        View div = new View(ctx);
+        div.setBackgroundColor(isNeu ? ThemeManager.neu(0x18000000) : (isDark ? 0x2400F0FF : 0x20FFFFFF));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(1f * density)));
+        lp.leftMargin = Math.round(12 * density);
+        lp.rightMargin = Math.round(12 * density);
+        container.addView(div, lp);
+    }
+
+    static StateListDrawable createGroupedRowBackground(Context ctx, float density, boolean selected) {
+        boolean isNeu = ThemeManager.isNeumorphism(ctx);
+        boolean isNeuDark = ThemeManager.isNeumorphismDark(ctx);
+        boolean isDark = ThemeManager.isDarkGlow(ctx);
+        StateListDrawable bg = new StateListDrawable();
+        float r = 10f * density;
+        if (isNeu) {
+            GradientDrawable on = new GradientDrawable();
+            on.setCornerRadius(r);
+            on.setColor(isNeuDark ? 0x3693C5FD : 0x241E3A8A);
+            on.setStroke(Math.max(1, Math.round(1.4f * density)), isNeuDark ? 0xCC93C5FD : 0xCC1E3A8A);
+            GradientDrawable off = new GradientDrawable();
+            off.setCornerRadius(r);
+            off.setColor(selected ? (isNeuDark ? 0x1A93C5FD : 0x141E3A8A) : 0x00000000);
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+        } else if (isDark) {
+            GradientDrawable on = new GradientDrawable();
+            on.setCornerRadius(r);
+            on.setColor(0x2600F0FF);
+            on.setStroke(Math.max(1, Math.round(1.3f * density)), 0xFF00F0FF);
+            GradientDrawable off = new GradientDrawable();
+            off.setCornerRadius(r);
+            off.setColor(selected ? 0x1600F0FF : 0x00000000);
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+        } else {
+            GradientDrawable on = new GradientDrawable();
+            on.setCornerRadius(r);
+            on.setColor(0x36FFFFFF);
+            on.setStroke(Math.max(1, Math.round(1.3f * density)), 0xCCFFFFFF);
+            GradientDrawable off = new GradientDrawable();
+            off.setCornerRadius(r);
+            off.setColor(selected ? 0x1AFFFFFF : 0x00000000);
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+        }
+        return bg;
+    }
+
     private LinearLayout createDialogRow(String title, String subtitle, TextView tagView, TextView[] subHolderOut, Runnable onClick) {
         return createDialogRow(title, subtitle, tagView, null, subHolderOut, onClick);
     }
@@ -7826,34 +7864,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int vPad = hasSub ? (int) (9 * density) : (int) (8 * density);
         row.setPadding((int) (14 * density), vPad, (int) (14 * density), vPad);
 
-        StateListDrawable bg = new StateListDrawable();
-        if (isNeu) {
-            NeumorphicDrawable onNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_RECESSED, false);
-            NeumorphicDrawable offNeu = new NeumorphicDrawable(10 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false);
-            bg.addState(new int[]{android.R.attr.state_focused}, onNeu);
-            bg.addState(new int[]{}, offNeu);
-        } else if (isDark) {
-            GradientDrawable on = new GradientDrawable();
-            on.setColor(0x1600F0FF);
-            on.setCornerRadius(10 * density);
-            on.setStroke(Math.max(1, Math.round(1.2f * density)), 0xFF00F0FF);
-            GradientDrawable off = new GradientDrawable();
-            off.setColor(0x0DFFFFFF);
-            off.setCornerRadius(10 * density);
-            bg.addState(new int[]{android.R.attr.state_focused}, on);
-            bg.addState(new int[]{}, off);
-        } else {
-            GradientDrawable on = new GradientDrawable();
-            on.setColor(0x2EFFFFFF);
-            on.setCornerRadius(10 * density);
-            on.setStroke(Math.max(1, Math.round(1.2f * density)), 0xAAFFFFFF);
-            GradientDrawable off = new GradientDrawable();
-            off.setColor(0x0AFFFFFF);
-            off.setCornerRadius(10 * density);
-            bg.addState(new int[]{android.R.attr.state_focused}, on);
-            bg.addState(new int[]{}, off);
-        }
-        row.setBackground(bg);
+        row.setBackground(createGroupedRowBackground(this, density, false));
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -7908,7 +7919,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = (int) (4 * density);
         row.setLayoutParams(lp);
 
         return row;

@@ -269,12 +269,20 @@ public class HomeKeyService extends AccessibilityService {
     public static void forceStopApp(Context context, String pkg) {
         if (pkg == null || pkg.isEmpty() || pkg.equals(context.getPackageName())) return;
 
-        // 1. Send MEDIA_STOP to release audio/video playback locks (SmartTube, YouTube, Spotify, IPTV)
+        // 1. Only send MEDIA_STOP if the app being closed is actually the active media player!
+        //    Sending global MEDIA_STOP unconditionally would stop unrelated background music apps.
         try {
-            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
-                am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP));
-                am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP));
+            NowPlayingManager.MediaInfo activeMedia = NowPlayingManager.getCurrentInfo();
+            if (activeMedia != null && pkg.equals(activeMedia.packageName)) {
+                if (activeMedia.controller != null) {
+                    activeMedia.controller.getTransportControls().stop();
+                } else {
+                    AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                    if (am != null) {
+                        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP));
+                        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP));
+                    }
+                }
             }
         } catch (Exception ignored) {}
 
