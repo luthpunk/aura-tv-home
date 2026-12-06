@@ -2505,8 +2505,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void applyTopMenuTheme() {
         int[] topPillIds = new int[]{R.id.btnInputs, R.id.btnWifi, R.id.btnAssistant, R.id.btnCandyBox, R.id.btnSettings};
-        float outerRadius = 20f * density;
-        float innerRadius = 17f * density;
+        float outerRadius = 21f * density;
+        float innerRadius = 16f * density;
         boolean isDark = ThemeManager.isDarkGlow(this);
         boolean isNeu = ThemeManager.isNeumorphism(this);
 
@@ -2570,7 +2570,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void syncTopPillMargins() {
         ViewGroup container = findViewById(R.id.topButtons);
         if (container == null) return;
-        int gap = Math.round(4f * density);
+        int gap = Math.round(5f * density);
         boolean firstVisible = true;
         for (int i = 0; i < container.getChildCount(); i++) {
             View child = container.getChildAt(i);
@@ -2941,7 +2941,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // Dynamic Now Playing Pill Theme Styling (Apple TV Style: Single Focus Glanceable Pill)
         if (nowPlayingCard != null) {
-            float pillRadius = 20f * density;
+            float pillRadius = 21f * density;
             if (isNeu) {
                 StateListDrawable cardSld = new StateListDrawable();
                 cardSld.addState(new int[]{android.R.attr.state_focused},
