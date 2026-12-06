@@ -1180,19 +1180,19 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Row 2: Clipped Horizontal Scrollable 2-Visible Broadcast Mini Cards (69dp + 8dp Neumorphic shadow halo) -->
+                <!-- Row 2: Clipped Horizontal Scrollable 2-Visible Broadcast Mini Cards (69dp + tight 6dp shadow halo) -->
                 <HorizontalScrollView
                     android:id="@+id/footballMiniScroll"
                     android:layout_width="match_parent"
-                    android:layout_height="85dp"
-                    android:layout_marginStart="-8dp"
-                    android:layout_marginEnd="-8dp"
-                    android:layout_marginTop="-1dp"
-                    android:layout_marginBottom="-8dp"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
+                    android:layout_height="81dp"
+                    android:layout_marginStart="-6dp"
+                    android:layout_marginEnd="-6dp"
+                    android:layout_marginTop="1dp"
+                    android:layout_marginBottom="-6dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
                     android:scrollbars="none"
                     android:overScrollMode="never"
                     android:fillViewport="true"

@@ -4684,8 +4684,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int teamColor, int timeColor, int liveColor, int captionColor, boolean focusable) {
         Typeface outfit = getResources().getFont(R.font.outfit);
         float slotRadius = 11f * density;
-        int cardW = Math.round(162f * density);
-        int gapPx = Math.round(8f * density);
+        int cardW = Math.round(161f * density);
+        int gapPx = Math.round(10f * density);
         int divColor = isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2E00F0FF : 0x2EFFFFFF);
 
         LinearLayout card = new LinearLayout(this);
