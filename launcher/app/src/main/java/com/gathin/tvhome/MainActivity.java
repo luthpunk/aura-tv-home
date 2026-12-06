@@ -249,7 +249,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private View footballTopCard;
     private android.widget.HorizontalScrollView footballMiniScroll;
     private LinearLayout footballMiniRow;
-    private TextView footballLiveCaption, footballLiveHome, footballLiveAway, footballLiveScore;
+    private TextView footballLiveCaption, footballTopStatus, footballLiveHome, footballLiveAway, footballLiveScore;
     private ImageView footballLiveHomeLogo, footballLiveAwayLogo;
     private ImageView minFootIcon;
     private TextView footballMarqueeText;
@@ -736,6 +736,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             footballMiniScroll = findViewById(R.id.footballMiniScroll);
             footballMiniRow = findViewById(R.id.footballMiniRow);
             footballLiveCaption = findViewById(R.id.footballLiveCaption);
+            footballTopStatus = findViewById(R.id.footballTopStatus);
             footballLiveHome = findViewById(R.id.footballLiveHome);
             footballLiveAway = findViewById(R.id.footballLiveAway);
             footballLiveScore = findViewById(R.id.footballLiveScore);
@@ -745,7 +746,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (footballTopCard != null) {
                 footballTopCard.setOnClickListener(v -> {
                     SoundEffects.playSelect();
-                    showFootballFixturesDialog();
+                    showFootballLeagueFilterDialog();
                 });
                 footballTopCard.setOnLongClickListener(v -> {
                     SoundEffects.playSelect();
@@ -2829,6 +2830,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (isNeu) footballLiveCaption.setShadowLayer(0, 0, 0, 0);
                 else footballLiveCaption.setShadowLayer(1.5f, 0, 1f, 0x80000000);
             }
+            if (footballTopStatus != null) {
+                footballTopStatus.setTextColor(leagueCaptionColor);
+                if (isNeu) footballTopStatus.setShadowLayer(0, 0, 0, 0);
+                else footballTopStatus.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+            }
             for (TextView t : new TextView[]{footballLiveHome, footballLiveAway, footballLiveScore}) {
                 if (t != null) {
                     t.setTextColor(teamColor);
@@ -4592,12 +4598,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 String compLabel = (m1.leagueName != null && !m1.leagueName.isEmpty())
                         ? m1.leagueName.toUpperCase(Locale.ROOT)
                         : leagueName.toUpperCase(Locale.ROOT);
+                String[] dayAndTime = splitFootballDayAndTime(m1);
                 if (footballLiveCaption != null) {
+                    footballLiveCaption.setText(compLabel);
+                    footballLiveCaption.setTextColor(leagueCaptionColor);
+                }
+                if (footballTopStatus != null) {
                     if (m1.isLive) {
-                        footballLiveCaption.setText(formatLiveCaptionSpan(m1.statusDetail, compLabel, liveColor, leagueCaptionColor));
+                        String min = (m1.statusDetail != null && !m1.statusDetail.isEmpty()) ? (" " + m1.statusDetail) : "";
+                        footballTopStatus.setText("● LIVE" + min);
+                        footballTopStatus.setTextColor(liveColor);
                     } else {
-                        footballLiveCaption.setText(compLabel);
-                        footballLiveCaption.setTextColor(leagueCaptionColor);
+                        footballTopStatus.setText(dayAndTime[0].toUpperCase(Locale.ROOT));
+                        footballTopStatus.setTextColor(timeColor);
                     }
                 }
                 if (footballLiveHome != null) footballLiveHome.setText(m1.homeTeam);
@@ -4611,8 +4624,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     FootballScheduleManager.loadTeamCrest(this, m1.awayLogo, m1.awayShort, footballLiveAwayLogo);
                 }
                 if (footballLiveScore != null) {
-                    footballLiveScore.setText(m1.getScoreOrVs());
-                    footballLiveScore.setTextSize(m1.isLive ? 17f : 11.5f);
+                    footballLiveScore.setText(m1.isLive ? m1.getScoreOrVs() : dayAndTime[1]);
+                    footballLiveScore.setTextSize(m1.isLive ? 15f : 12.5f);
                     footballLiveScore.setTextColor(m1.isLive ? teamColor : timeColor);
                 }
             } else {
@@ -4620,13 +4633,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     footballLiveCaption.setText(leagueName.toUpperCase(Locale.ROOT));
                     footballLiveCaption.setTextColor(leagueCaptionColor);
                 }
+                if (footballTopStatus != null) {
+                    footballTopStatus.setText("");
+                }
                 if (footballLiveHome != null) footballLiveHome.setText("Memuat");
                 if (footballLiveAway != null) footballLiveAway.setText("Jadwal...");
                 if (footballLiveHomeLogo != null) footballLiveHomeLogo.setVisibility(View.GONE);
                 if (footballLiveAwayLogo != null) footballLiveAwayLogo.setVisibility(View.GONE);
                 if (footballLiveScore != null) {
                     footballLiveScore.setText("•••");
-                    footballLiveScore.setTextSize(13f);
+                    footballLiveScore.setTextSize(12.5f);
                     footballLiveScore.setTextColor(timeColor);
                 }
             }
@@ -4666,13 +4682,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         float slotRadius = 11f * density;
         int cardW = Math.round(162f * density);
         int gapPx = Math.round(8f * density);
+        int divColor = isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2E00F0FF : 0x2EFFFFFF);
 
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
         card.setFocusable(focusable);
         card.setClickable(focusable);
-        card.setPadding(Math.round(7f * density), Math.round(5f * density), Math.round(7f * density), Math.round(5f * density));
+        card.setPadding(Math.round(8f * density), Math.round(6f * density), Math.round(7f * density), Math.round(6f * density));
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.MATCH_PARENT);
         if (idx < total - 1) lp.rightMargin = gapPx;
@@ -4702,120 +4719,140 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             card.setBackground(createGlassCardStateDrawable(card, slotRadius, 0.6f));
         }
 
-        // Line 1: Compact League / Live badge
-        TextView topLine = new TextView(this);
-        topLine.setTextSize(8f);
-        topLine.setTypeface(outfit, Typeface.BOLD);
-        topLine.setFontVariationSettings("'wght' 700");
-        topLine.setLetterSpacing(0.05f);
-        topLine.setSingleLine(true);
-        topLine.setEllipsize(TextUtils.TruncateAt.END);
-        topLine.setIncludeFontPadding(false);
-        if (!isNeu) topLine.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+        // Left Column (Broadcast Scoreboard: 2 stacked team rows with crest + real club name)
+        LinearLayout leftCol = new LinearLayout(this);
+        leftCol.setOrientation(LinearLayout.VERTICAL);
+        leftCol.setGravity(Gravity.CENTER_VERTICAL);
+
+        int crestPx = Math.round(15f * density);
+        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+            LinearLayout teamRow = new LinearLayout(this);
+            teamRow.setOrientation(LinearLayout.HORIZONTAL);
+            teamRow.setGravity(Gravity.CENTER_VERTICAL);
+            if (rowIdx == 1) {
+                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rLp.topMargin = Math.round(6f * density);
+                teamRow.setLayoutParams(rLp);
+            } else {
+                teamRow.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+
+            if (m != null) {
+                ImageView logo = new ImageView(this);
+                logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                FootballScheduleManager.loadTeamCrest(this,
+                        rowIdx == 0 ? m.homeLogo : m.awayLogo,
+                        rowIdx == 0 ? m.homeShort : m.awayShort,
+                        logo);
+                LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(crestPx, crestPx);
+                lLp.rightMargin = Math.round(5f * density);
+                teamRow.addView(logo, lLp);
+
+                TextView name = new TextView(this);
+                name.setText(rowIdx == 0 ? m.homeTeam : m.awayTeam);
+                name.setTextSize(10f);
+                name.setTextColor(teamColor);
+                name.setTypeface(outfit, Typeface.BOLD);
+                name.setFontVariationSettings("'wght' 650");
+                name.setSingleLine(true);
+                name.setEllipsize(TextUtils.TruncateAt.END);
+                name.setIncludeFontPadding(false);
+                if (!isNeu) name.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+                teamRow.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            } else {
+                TextView dash = new TextView(this);
+                dash.setText("—");
+                dash.setTextSize(10f);
+                dash.setTextColor(captionColor);
+                dash.setTypeface(outfit);
+                dash.setIncludeFontPadding(false);
+                teamRow.addView(dash);
+            }
+            leftCol.addView(teamRow);
+        }
+        card.addView(leftCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        // Subtle vertical divider
+        View vDiv = new View(this);
+        vDiv.setBackgroundColor(divColor);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(Math.max(1, Math.round(1f * density)), Math.round(38f * density));
+        divLp.leftMargin = Math.round(5f * density);
+        divLp.rightMargin = Math.round(5f * density);
+        card.addView(vDiv, divLp);
+
+        // Right Column: League tag | Kick-off Time or Live Score | Day label
+        LinearLayout rightCol = new LinearLayout(this);
+        rightCol.setOrientation(LinearLayout.VERTICAL);
+        rightCol.setGravity(Gravity.CENTER);
+
+        TextView rLeague = new TextView(this);
+        rLeague.setTextSize(7.5f);
+        rLeague.setTypeface(outfit, Typeface.BOLD);
+        rLeague.setFontVariationSettings("'wght' 700");
+        rLeague.setLetterSpacing(0.04f);
+        rLeague.setSingleLine(true);
+        rLeague.setEllipsize(TextUtils.TruncateAt.END);
+        rLeague.setIncludeFontPadding(false);
+        rLeague.setGravity(Gravity.CENTER);
+        if (!isNeu) rLeague.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+
+        TextView rMain = new TextView(this);
+        rMain.setTextSize(10.5f);
+        rMain.setTypeface(outfit, Typeface.BOLD);
+        rMain.setFontVariationSettings("'wght' 800");
+        rMain.setSingleLine(true);
+        rMain.setIncludeFontPadding(false);
+        rMain.setGravity(Gravity.CENTER);
+        if (!isNeu) rMain.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+
+        TextView rDay = new TextView(this);
+        rDay.setTextSize(7.5f);
+        rDay.setTypeface(outfit);
+        rDay.setFontVariationSettings("'wght' 600");
+        rDay.setSingleLine(true);
+        rDay.setEllipsize(TextUtils.TruncateAt.END);
+        rDay.setIncludeFontPadding(false);
+        rDay.setGravity(Gravity.CENTER);
+        if (!isNeu) rDay.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+
         if (m == null) {
-            topLine.setText("JADWAL BERIKUTNYA");
-            topLine.setTextColor(captionColor);
+            rLeague.setText("JADWAL");
+            rLeague.setTextColor(captionColor);
+            rMain.setText("•••");
+            rMain.setTextColor(timeColor);
+            rDay.setText("");
         } else if (m.isLive) {
-            String tag = formatCompactLeagueTag(m);
-            topLine.setText(formatLiveCaptionSpan(m.statusDetail, tag, liveColor, captionColor));
+            rLeague.setText("● LIVE");
+            rLeague.setTextColor(liveColor);
+            rMain.setText(m.homeScore + " - " + m.awayScore);
+            rMain.setTextColor(teamColor);
+            rDay.setText(m.statusDetail != null && !m.statusDetail.isEmpty() ? m.statusDetail : formatCompactLeagueTag(m));
+            rDay.setTextColor(liveColor);
         } else {
-            topLine.setText(formatCompactLeagueTag(m));
-            topLine.setTextColor(captionColor);
+            String[] dt = splitFootballDayAndTime(m);
+            rLeague.setText(formatCompactLeagueTag(m));
+            rLeague.setTextColor(captionColor);
+            rMain.setText(dt[1]);
+            rMain.setTextColor(timeColor);
+            rDay.setText(dt[0]);
+            rDay.setTextColor(captionColor);
         }
-        card.addView(topLine);
 
-        // Line 2: [Crest] HOME  vs/score  AWAY [Crest]
-        LinearLayout midRow = new LinearLayout(this);
-        midRow.setOrientation(LinearLayout.HORIZONTAL);
-        midRow.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        midLp.topMargin = Math.round(3.5f * density);
-        midLp.bottomMargin = Math.round(3.5f * density);
+        LinearLayout.LayoutParams rmLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rmLp.topMargin = Math.round(2.5f * density);
+        rmLp.bottomMargin = Math.round(1.5f * density);
 
-        if (m != null) {
-            int crestPx = Math.round(16f * density);
-            ImageView hLogo = new ImageView(this);
-            hLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            FootballScheduleManager.loadTeamCrest(this, m.homeLogo, m.homeShort, hLogo);
-            LinearLayout.LayoutParams hlLp = new LinearLayout.LayoutParams(crestPx, crestPx);
-            hlLp.rightMargin = Math.round(4f * density);
-            midRow.addView(hLogo, hlLp);
+        rightCol.addView(rLeague);
+        rightCol.addView(rMain, rmLp);
+        rightCol.addView(rDay);
+        card.addView(rightCol, new LinearLayout.LayoutParams(Math.round(44f * density), ViewGroup.LayoutParams.MATCH_PARENT));
 
-            TextView hShort = new TextView(this);
-            hShort.setText(shortTeamCode(m.homeShort, m.homeTeam));
-            hShort.setTextSize(10.5f);
-            hShort.setTextColor(teamColor);
-            hShort.setTypeface(outfit, Typeface.BOLD);
-            hShort.setFontVariationSettings("'wght' 700");
-            hShort.setSingleLine(true);
-            hShort.setIncludeFontPadding(false);
-            if (!isNeu) hShort.setShadowLayer(2f, 0, 1f, 0x80000000);
-            midRow.addView(hShort);
-
-            TextView vs = new TextView(this);
-            vs.setText(m.isLive ? (" " + m.homeScore + "-" + m.awayScore + " ") : " vs ");
-            vs.setTextSize(m.isLive ? 10.5f : 9f);
-            vs.setTextColor(m.isLive ? liveColor : captionColor);
-            vs.setTypeface(outfit, Typeface.BOLD);
-            vs.setFontVariationSettings("'wght' 700");
-            vs.setSingleLine(true);
-            vs.setIncludeFontPadding(false);
-            midRow.addView(vs);
-
-            TextView aShort = new TextView(this);
-            aShort.setText(shortTeamCode(m.awayShort, m.awayTeam));
-            aShort.setTextSize(10.5f);
-            aShort.setTextColor(teamColor);
-            aShort.setTypeface(outfit, Typeface.BOLD);
-            aShort.setFontVariationSettings("'wght' 700");
-            aShort.setSingleLine(true);
-            aShort.setIncludeFontPadding(false);
-            if (!isNeu) aShort.setShadowLayer(2f, 0, 1f, 0x80000000);
-            midRow.addView(aShort);
-
-            ImageView aLogo = new ImageView(this);
-            aLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            FootballScheduleManager.loadTeamCrest(this, m.awayLogo, m.awayShort, aLogo);
-            LinearLayout.LayoutParams alLp = new LinearLayout.LayoutParams(crestPx, crestPx);
-            alLp.leftMargin = Math.round(4f * density);
-            midRow.addView(aLogo, alLp);
-        } else {
-            TextView dash = new TextView(this);
-            dash.setText("—  vs  —");
-            dash.setTextSize(10.5f);
-            dash.setTextColor(captionColor);
-            dash.setTypeface(outfit);
-            dash.setIncludeFontPadding(false);
-            midRow.addView(dash);
-        }
-        card.addView(midRow, midLp);
-
-        // Line 3: Kick-off time / LIVE status
-        TextView botLine = new TextView(this);
-        botLine.setTextSize(9.5f);
-        botLine.setTypeface(outfit, Typeface.BOLD);
-        botLine.setFontVariationSettings("'wght' 700");
-        botLine.setSingleLine(true);
-        botLine.setEllipsize(TextUtils.TruncateAt.END);
-        botLine.setIncludeFontPadding(false);
-        if (!isNeu) botLine.setShadowLayer(1.5f, 0, 1f, 0x80000000);
-        if (m == null) {
-            botLine.setText("•••");
-            botLine.setTextColor(captionColor);
-        } else if (m.isLive) {
-            botLine.setText(m.statusDetail != null && !m.statusDetail.isEmpty() ? m.statusDetail : "LIVE");
-            botLine.setTextColor(liveColor);
-        } else {
-            botLine.setText(m.timeStr != null && !m.timeStr.isEmpty() ? m.timeStr : m.getScoreOrVs());
-            botLine.setTextColor(timeColor);
-        }
-        card.addView(botLine);
-
-        // Opsi 1 D-pad navigation: Left/Right scrolls Row 2 carousel; Left at index 0 moves to left widget
+        // Opsi 1 D-pad navigation: OK opens League/Club picker directly; Left/Right scrolls Row 2 carousel
         card.setOnClickListener(v -> {
             SoundEffects.playSelect();
-            showFootballFixturesDialog();
+            showFootballLeagueFilterDialog();
         });
         card.setOnLongClickListener(v -> {
             SoundEffects.playSelect();
@@ -4828,7 +4865,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 hideShelf();
                 if (glider != null) glider.hide();
                 if (footballMiniScroll != null) {
-                    int targetX = Math.max(0, v.getLeft() - (idx > 0 ? Math.round(4f * density) : 0));
+                    int targetX = Math.max(0, v.getLeft());
                     footballMiniScroll.smoothScrollTo(targetX, 0);
                 }
             }
@@ -4870,16 +4907,44 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return card;
     }
 
-    private static String shortTeamCode(String shortCode, String fullName) {
-        if (shortCode != null && !shortCode.trim().isEmpty()) {
-            String s = shortCode.trim().toUpperCase(Locale.ROOT);
-            return s.length() > 4 ? s.substring(0, 4) : s;
+    /** Splits a MatchItem's kickoff into [dayLabel, HH:mm] in WIB for crisp broadcast cards. */
+    private static String[] splitFootballDayAndTime(FootballScheduleManager.MatchItem m) {
+        if (m == null) return new String[]{"", "•••"};
+        if (m.timestamp > 0) {
+            java.util.TimeZone wib = java.util.TimeZone.getTimeZone("Asia/Jakarta");
+            java.util.Calendar now = java.util.Calendar.getInstance(wib);
+            java.util.Calendar cal = java.util.Calendar.getInstance(wib);
+            cal.setTimeInMillis(m.timestamp);
+
+            java.text.SimpleDateFormat hm = new java.text.SimpleDateFormat("HH:mm", Locale.ROOT);
+            hm.setTimeZone(wib);
+            String timeStr = hm.format(cal.getTime());
+
+            int nowY = now.get(java.util.Calendar.YEAR);
+            int nowD = now.get(java.util.Calendar.DAY_OF_YEAR);
+            int mY = cal.get(java.util.Calendar.YEAR);
+            int mD = cal.get(java.util.Calendar.DAY_OF_YEAR);
+            String dayStr;
+            if (mY == nowY && mD == nowD) {
+                dayStr = "Hari ini";
+            } else {
+                java.util.Calendar tom = (java.util.Calendar) now.clone();
+                tom.add(java.util.Calendar.DAY_OF_YEAR, 1);
+                if (mY == tom.get(java.util.Calendar.YEAR) && mD == tom.get(java.util.Calendar.DAY_OF_YEAR)) {
+                    dayStr = "Besok";
+                } else {
+                    String[] days = {"", "Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"};
+                    dayStr = days[cal.get(java.util.Calendar.DAY_OF_WEEK)] + " " + cal.get(java.util.Calendar.DAY_OF_MONTH);
+                }
+            }
+            return new String[]{dayStr, timeStr};
         }
-        if (fullName != null && !fullName.trim().isEmpty()) {
-            String clean = fullName.trim().replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
-            return clean.length() > 3 ? clean.substring(0, 3) : clean;
+        String raw = m.timeStr != null ? m.timeStr.trim() : "";
+        int sp = raw.lastIndexOf(' ');
+        if (sp > 0 && sp < raw.length() - 1) {
+            return new String[]{raw.substring(0, sp), raw.substring(sp + 1)};
         }
-        return "TBD";
+        return new String[]{"Jadwal", raw.isEmpty() ? m.getScoreOrVs() : raw};
     }
 
     /**
