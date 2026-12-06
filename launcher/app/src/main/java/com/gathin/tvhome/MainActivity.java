@@ -4651,8 +4651,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
             }
 
-            // Row 2: Horizontal Scrollable Mini Cards (2 visible at once: 162dp + 8dp gap + 162dp = 332dp)
+            // Row 2: Horizontal Scrollable Mini Cards (preserve focus & scrollX across minuteTick refreshes)
             if (footballMiniRow != null) {
+                int focusedMiniIdx = -1;
+                for (int i = 0; i < footballMiniRow.getChildCount(); i++) {
+                    View c = footballMiniRow.getChildAt(i);
+                    if (c != null && c.hasFocus()) {
+                        focusedMiniIdx = i;
+                        break;
+                    }
+                }
+                final int prevScrollX = (footballMiniScroll != null) ? footballMiniScroll.getScrollX() : 0;
                 footballMiniRow.removeAllViews();
                 boolean isDockRow = (lastFocused < COLUMNS);
                 int count = Math.max(0, Math.min(matches.size() - 1, 12));
@@ -4671,7 +4680,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         footballMiniRow.addView(card);
                     }
                 }
-                if (footballMiniScroll != null) {
+                if (focusedMiniIdx >= 0 && footballMiniRow.getChildCount() > 0) {
+                    int restoreIdx = Math.min(focusedMiniIdx, footballMiniRow.getChildCount() - 1);
+                    View target = footballMiniRow.getChildAt(restoreIdx);
+                    if (target != null) target.requestFocus();
+                    if (footballMiniScroll != null) {
+                        footballMiniScroll.post(() -> {
+                            if (footballMiniScroll != null) footballMiniScroll.scrollTo(prevScrollX, 0);
+                        });
+                    }
+                } else if (footballMiniScroll != null) {
                     footballMiniScroll.scrollTo(0, 0);
                 }
             }
