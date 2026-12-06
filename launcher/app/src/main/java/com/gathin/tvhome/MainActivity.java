@@ -246,21 +246,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final TextView[] prayerSlotTimes = new TextView[6];
     private int lastPrayerActiveIndex = -1;
     private View footballPillMinimalView;
-    private View footballRowsContainer;
-    private TextView footballLeagueTitle, footballStatusBadge;
-    private View footballHeaderDiv;
-    private View footballRow1, footballDiv1, footballRow2;
-    private View footballLiveSpotlight;
+    private View footballTopCard;
+    private android.widget.HorizontalScrollView footballMiniScroll;
+    private LinearLayout footballMiniRow;
     private TextView footballLiveCaption, footballLiveHome, footballLiveAway, footballLiveScore;
     private ImageView footballLiveHomeLogo, footballLiveAwayLogo;
-    private TextView footballRow1League, footballRow2League;
-    private TextView footballRow1Home, footballRow1Time, footballRow1Away;
-    private TextView footballRow2Home, footballRow2Time, footballRow2Away;
-    private ImageView footballRow1HomeLogo, footballRow1AwayLogo, footballRow2HomeLogo, footballRow2AwayLogo;
-    private ScrollView footballExpandedScroll;
-    private LinearLayout footballExpandedList;
-    private boolean footballCardExpanded = false;
-    private boolean footballCardAnimating = false;
     private ImageView minFootIcon;
     private TextView footballMarqueeText;
     private Surface liveSurface;
@@ -739,103 +729,67 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         applyWeatherWidgetMode();
         WeatherAirQuality.syncIfDue(this, this::updateWeatherAqi);
 
-        // Football Schedule Widget Views (Right side)
+        // Football Schedule Widget Views (Right side — 2-Row Prayer-Style Layout)
         footballCardView = findViewById(R.id.footballCardView);
         if (footballCardView != null) {
-            footballRowsContainer = findViewById(R.id.footballRowsContainer);
-            footballExpandedScroll = findViewById(R.id.footballExpandedScroll);
-            footballExpandedList = findViewById(R.id.footballExpandedList);
-            footballLeagueTitle = findViewById(R.id.footballLeagueTitle);
-            footballStatusBadge = findViewById(R.id.footballStatusBadge);
-            footballHeaderDiv = findViewById(R.id.footballHeaderDiv);
-            footballRow1League = findViewById(R.id.footballRow1League);
-            footballRow1 = findViewById(R.id.footballRow1);
-            footballLiveSpotlight = findViewById(R.id.footballLiveSpotlight);
+            footballTopCard = findViewById(R.id.footballTopCard);
+            footballMiniScroll = findViewById(R.id.footballMiniScroll);
+            footballMiniRow = findViewById(R.id.footballMiniRow);
             footballLiveCaption = findViewById(R.id.footballLiveCaption);
             footballLiveHome = findViewById(R.id.footballLiveHome);
             footballLiveAway = findViewById(R.id.footballLiveAway);
             footballLiveScore = findViewById(R.id.footballLiveScore);
             footballLiveHomeLogo = findViewById(R.id.footballLiveHomeLogo);
             footballLiveAwayLogo = findViewById(R.id.footballLiveAwayLogo);
-            footballRow1Home = findViewById(R.id.footballRow1Home);
-            footballRow1HomeLogo = findViewById(R.id.footballRow1HomeLogo);
-            footballRow1Time = findViewById(R.id.footballRow1Time);
-            footballRow1AwayLogo = findViewById(R.id.footballRow1AwayLogo);
-            footballRow1Away = findViewById(R.id.footballRow1Away);
-            footballDiv1 = findViewById(R.id.footballDiv1);
-            footballRow2League = findViewById(R.id.footballRow2League);
-            footballRow2 = findViewById(R.id.footballRow2);
-            footballRow2Home = findViewById(R.id.footballRow2Home);
-            footballRow2HomeLogo = findViewById(R.id.footballRow2HomeLogo);
-            footballRow2Time = findViewById(R.id.footballRow2Time);
-            footballRow2AwayLogo = findViewById(R.id.footballRow2AwayLogo);
-            footballRow2Away = findViewById(R.id.footballRow2Away);
 
-            footballCardView.setOnClickListener(v -> {
-                expandFootballCard(!footballCardExpanded);
-            });
-            footballCardView.setOnLongClickListener(v -> {
-                SoundEffects.playSelect();
-                if (footballCardExpanded) expandFootballCard(false);
-                showFootballLeagueFilterDialog();
-                return true;
-            });
-            footballCardView.setOnKeyListener((v, keyCode, event) -> {
-                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-                if (footballCardExpanded) {
+            if (footballTopCard != null) {
+                footballTopCard.setOnClickListener(v -> {
+                    SoundEffects.playSelect();
+                    showFootballFixturesDialog();
+                });
+                footballTopCard.setOnLongClickListener(v -> {
+                    SoundEffects.playSelect();
+                    showFootballLeagueFilterDialog();
+                    return true;
+                });
+                footballTopCard.setOnKeyListener((v, keyCode, event) -> {
+                    if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
                     if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        if (footballExpandedScroll != null) {
-                            footballExpandedScroll.smoothScrollBy(0, Math.round(55 * density));
+                        if (footballMiniRow != null && footballMiniRow.getChildCount() > 0) {
+                            View firstMini = footballMiniRow.getChildAt(0);
+                            if (firstMini != null && firstMini.isFocusable()) {
+                                firstMini.requestFocus();
+                                return true;
+                            }
+                        }
+                        focusTile(lastFocused % COLUMNS);
+                        return true;
+                    }
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                        View leftCard = activeLeftCard();
+                        if (leftCard != null) {
+                            leftCard.requestFocus();
                         }
                         return true;
                     }
                     if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                        if (footballExpandedScroll != null) {
-                            footballExpandedScroll.smoothScrollBy(0, -Math.round(55 * density));
+                        if (focusTopWifiButton()) {
+                            return true;
                         }
-                        return true;
                     }
-                    if (keyCode == KeyEvent.KEYCODE_BACK) {
-                        expandFootballCard(false);
-                        return true;
+                    return false;
+                });
+                footballTopCard.setOnFocusChangeListener((v, hasFocus) -> {
+                    if (hasFocus) {
+                        SoundEffects.playNav();
+                        hideShelf();
+                        if (glider != null) glider.hide();
                     }
-                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-                        expandFootballCard(false);
-                        return true;
-                    }
-                    if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                        return true;
-                    }
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                    focusTile(lastFocused % COLUMNS);
-                    return true;
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    View leftCard = activeLeftCard();
-                    if (leftCard != null) {
-                        leftCard.requestFocus();
-                    }
-                    return true;
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                    if (focusTopWifiButton()) {
-                        return true;
-                    }
-                }
-                return false;
-            });
-            footballCardView.setOnFocusChangeListener((v, hasFocus) -> {
-                if (hasFocus) {
-                    SoundEffects.playNav();
-                    hideShelf();
-                    if (glider != null) glider.hide();
-                }
-                boolean isNeu = ThemeManager.isNeumorphism(MainActivity.this);
-                float scale = (hasFocus && !isNeu) ? 1.025f : 1.0f;
-                float targetAlpha = (lastFocused < COLUMNS) ? 1.0f : 0.0f;
-                v.animate().scaleX(scale).scaleY(scale).alpha(targetAlpha).setDuration(150).start();
-            });
+                    boolean isNeu = ThemeManager.isNeumorphism(MainActivity.this);
+                    float scale = (hasFocus && !isNeu) ? 1.02f : 1.0f;
+                    v.animate().scaleX(scale).scaleY(scale).setDuration(150).start();
+                });
+            }
         }
 
         footballPillMinimalView = findViewById(R.id.footballPillMinimal);
@@ -2285,10 +2239,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void handleBackPress() {
-        if (footballCardExpanded) {
-            expandFootballCard(false);
-            return;
-        }
         if (addAppOverlay != null) {
             closeAddAppSheet(true);
             return;
@@ -2420,8 +2370,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             if (footballCardView != null) {
                 footballCardView.animate().alpha(1f).setDuration(dur).start();
-                footballCardView.setFocusable(true);
-                footballCardView.setClickable(true);
+                setFootballCardFocusable(true);
             }
             if (prayerCardView != null && prayerCardView.getVisibility() == View.VISIBLE) {
                 prayerCardView.animate().alpha(1f).setDuration(dur).start();
@@ -2444,9 +2393,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         } else {
             // Below the dock there is no shelf, but the glow still takes this app's colour, so every
             // tile lights the room the same way the dock does.
-            if (footballCardExpanded) {
-                expandFootballCard(false);
-            }
             hideShelf();
             int dur = reducedMotion ? 100 : 160;
             if (weatherAirQualityView != null) {
@@ -2456,8 +2402,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             if (footballCardView != null) {
                 footballCardView.animate().alpha(0f).setDuration(dur).start();
-                footballCardView.setFocusable(false);
-                footballCardView.setClickable(false);
+                setFootballCardFocusable(false);
             }
             if (prayerCardView != null && prayerCardView.getVisibility() == View.VISIBLE) {
                 prayerCardView.animate().alpha(0f).setDuration(dur).start();
@@ -2826,108 +2771,65 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         }
 
-        // Football Card & Pill Theme Styling (Right side)
+        // Football Card & Pill Theme Styling (Right side — 2-Row Prayer-Style Layout)
         if (footballCardView != null) {
-            float cardRadius = 20f * density;
-            float wellRadius = 14f * density;
-            float pillRadius = 8f * density;
+            float topRadius = 16f * density;
+            float pillRadius = 10f * density;
             boolean isNeuDark = ThemeManager.isNeumorphismDark(this);
 
-            if (isDark) {
-                StateListDrawable sld = new StateListDrawable();
-                GradientDrawable focused = new GradientDrawable();
-                focused.setColor(0xFF0A0A10);
-                focused.setCornerRadius(cardRadius);
-                focused.setStroke(Math.max(1, Math.round(1.25f * density)), 0xFF00F0FF);
-                GradientDrawable normal = new GradientDrawable();
-                normal.setColor(0xEE08080C);
-                normal.setCornerRadius(cardRadius);
-                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x28FFFFFF);
-                sld.addState(new int[]{android.R.attr.state_focused}, focused);
-                sld.addState(new int[]{}, normal);
-                footballCardView.setBackground(sld);
-
-                if (footballRowsContainer != null) {
-                    GradientDrawable rBg = new GradientDrawable();
-                    rBg.setColor(0xFF10131C);
-                    rBg.setCornerRadius(wellRadius);
-                    rBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x2E00F0FF);
-                    footballRowsContainer.setBackground(rBg);
-                    if (footballExpandedScroll != null) {
-                        footballExpandedScroll.setBackground(rBg.getConstantState().newDrawable().mutate());
-                    }
+            if (footballTopCard != null) {
+                if (isDark) {
+                    StateListDrawable sld = new StateListDrawable();
+                    GradientDrawable focused = new GradientDrawable();
+                    focused.setColor(0xFF0A0A10);
+                    focused.setCornerRadius(topRadius);
+                    focused.setStroke(Math.max(1, Math.round(1.25f * density)), 0xFF00F0FF);
+                    GradientDrawable normal = new GradientDrawable();
+                    normal.setColor(0xEE08080C);
+                    normal.setCornerRadius(topRadius);
+                    normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x28FFFFFF);
+                    sld.addState(new int[]{android.R.attr.state_focused}, focused);
+                    sld.addState(new int[]{}, normal);
+                    footballTopCard.setBackground(sld);
+                } else if (isNeu) {
+                    StateListDrawable sld = new StateListDrawable();
+                    sld.addState(new int[]{android.R.attr.state_focused},
+                            new NeumorphicDrawable(topRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
+                    sld.addState(new int[]{},
+                            new NeumorphicDrawable(topRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
+                    footballTopCard.setBackground(sld);
+                } else {
+                    footballTopCard.setBackground(createGlassCardStateDrawable(footballTopCard, topRadius, 0.45f));
                 }
-                for (TextView tp : new TextView[]{footballRow1Time, footballRow2Time, footballLiveScore}) {
-                    if (tp == null) continue;
+            }
+
+            if (footballLiveScore != null) {
+                if (isDark) {
                     GradientDrawable pBg = new GradientDrawable();
-                    pBg.setColor(tp == footballLiveScore ? 0x2200F0FF : 0x1A00F0FF);
-                    pBg.setCornerRadius(tp == footballLiveScore ? (10f * density) : pillRadius);
+                    pBg.setColor(0x2200F0FF);
+                    pBg.setCornerRadius(pillRadius);
                     pBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x4000F0FF);
-                    tp.setBackground(pBg);
-                }
-            } else if (isNeu) {
-                StateListDrawable sld = new StateListDrawable();
-                sld.addState(new int[]{android.R.attr.state_focused},
-                        new NeumorphicDrawable(cardRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
-                sld.addState(new int[]{},
-                        new NeumorphicDrawable(cardRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
-                footballCardView.setBackground(sld);
-
-                if (footballRowsContainer != null) {
-                    footballRowsContainer.setBackground(new NeumorphicDrawable(wellRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
-                }
-                if (footballExpandedScroll != null) {
-                    footballExpandedScroll.setBackground(new NeumorphicDrawable(wellRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
-                }
-                for (TextView tp : new TextView[]{footballRow1Time, footballRow2Time, footballLiveScore}) {
-                    if (tp == null) continue;
-                    tp.setBackground(new NeumorphicDrawable(tp == footballLiveScore ? (10f * density) : pillRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
-                }
-            } else {
-                footballCardView.setBackground(createGlassCardStateDrawable(footballCardView, cardRadius, 0.45f));
-
-                if (footballRowsContainer != null) {
-                    GradientDrawable rBg = new GradientDrawable();
-                    rBg.setColor(0x1EFFFFFF);
-                    rBg.setCornerRadius(wellRadius);
-                    rBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x33FFFFFF);
-                    footballRowsContainer.setBackground(rBg);
-                    if (footballExpandedScroll != null) {
-                        footballExpandedScroll.setBackground(rBg.getConstantState().newDrawable().mutate());
-                    }
-                }
-                for (TextView tp : new TextView[]{footballRow1Time, footballRow2Time, footballLiveScore}) {
-                    if (tp == null) continue;
+                    footballLiveScore.setBackground(pBg);
+                } else if (isNeu) {
+                    footballLiveScore.setBackground(new NeumorphicDrawable(pillRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
+                } else {
                     GradientDrawable pBg = new GradientDrawable();
-                    pBg.setColor(tp == footballLiveScore ? 0x2BFFFFFF : 0x24FFFFFF);
-                    pBg.setCornerRadius(tp == footballLiveScore ? (10f * density) : pillRadius);
+                    pBg.setColor(0x26FFFFFF);
+                    pBg.setCornerRadius(pillRadius);
                     pBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x38FFFFFF);
-                    tp.setBackground(pBg);
+                    footballLiveScore.setBackground(pBg);
                 }
             }
 
-            int headerColor = isNeu ? (isNeuDark ? 0xFFE2E8F0 : 0xFF28303D) : 0xFFFFFFFF;
             int teamColor = isNeu ? (isNeuDark ? 0xFFF8FAFC : 0xFF1A202C) : 0xFFFFFFFF;
-            int leagueCaptionColor = isNeu ? (isNeuDark ? 0xFF93C5FD : 0xFF334155) : (isDark ? 0xCC67E8F9 : 0xB8FFFFFF);
-            int divColor = isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2E00F0FF : 0x22FFFFFF);
+            int leagueCaptionColor = isNeu ? (isNeuDark ? 0xFF93C5FD : 0xFF334155) : (isDark ? 0xCC67E8F9 : 0xCCFFFFFF);
 
-            if (footballLeagueTitle != null) {
-                footballLeagueTitle.setTextColor(headerColor);
-                if (isNeu) footballLeagueTitle.setShadowLayer(0, 0, 0, 0);
-                else footballLeagueTitle.setShadowLayer(2.5f, 0, 1f, 0x80000000);
+            if (footballLiveCaption != null) {
+                footballLiveCaption.setTextColor(leagueCaptionColor);
+                if (isNeu) footballLiveCaption.setShadowLayer(0, 0, 0, 0);
+                else footballLiveCaption.setShadowLayer(1.5f, 0, 1f, 0x80000000);
             }
-            for (TextView lt : new TextView[]{footballRow1League, footballRow2League, footballLiveCaption}) {
-                if (lt != null) {
-                    lt.setTextColor(leagueCaptionColor);
-                    if (isNeu) lt.setShadowLayer(0, 0, 0, 0);
-                    else lt.setShadowLayer(1.5f, 0, 1f, 0x80000000);
-                }
-            }
-            if (footballHeaderDiv != null) footballHeaderDiv.setBackgroundColor(divColor);
-            if (footballDiv1 != null) footballDiv1.setBackgroundColor(divColor);
-
-            for (TextView t : new TextView[]{footballRow1Home, footballRow1Away, footballRow2Home, footballRow2Away,
-                    footballLiveHome, footballLiveAway, footballLiveScore}) {
+            for (TextView t : new TextView[]{footballLiveHome, footballLiveAway, footballLiveScore}) {
                 if (t != null) {
                     t.setTextColor(teamColor);
                     if (isNeu) t.setShadowLayer(0, 0, 0, 0);
@@ -3141,20 +3043,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         }
                     }
 
-                    if (footballCardView != null && footballCardView.getVisibility() == View.VISIBLE && !footballCardAnimating) {
-                        // Satu sumber geometri untuk keadaan normal dan melebar, sama dengan yang dipakai
-                        // animasi, supaya setelah animasi selesai kartu tidak diubah lagi ke ukuran lain.
-                        int targetH;
-                        float fDy;
-                        float[] eb = footballCardExpanded ? footballExpandedBounds() : null;
-                        if (eb != null) {
-                            targetH = Math.round(eb[1] - eb[0]);
-                            fDy = Math.round(eb[0] - footballCardView.getTop());
-                        } else {
-                            targetH = Math.round(153f * density);
-                            float desiredTop = computeBigWidgetTop(clockBottomInMain, shelfTopInMain, targetH);
-                            fDy = Math.round(desiredTop - footballCardView.getTop());
-                        }
+                    if (footballCardView != null && footballCardView.getVisibility() == View.VISIBLE) {
+                        int targetH = Math.round(153f * density);
+                        float desiredTop = computeBigWidgetTop(clockBottomInMain, shelfTopInMain, targetH);
+                        float fDy = Math.round(desiredTop - footballCardView.getTop());
                         if (targetH > 0 && footballCardView.getLayoutParams().height != targetH) {
                             footballCardView.getLayoutParams().height = targetH;
                             footballCardView.requestLayout();
@@ -3318,8 +3210,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * for that, and says whether it was already right.
      */
     private boolean parkDock() {
-        // Selama kartu bola beranimasi, dock dibekukan supaya layout kartu dan dock tidak saling dorong.
-        if (footballCardAnimating) return true;
         int h = grid.getHeight();
         if (h <= 0) return false;
         // Item height follows the tile size, which follows the column count (AppAdapter.tileWidthPx).
@@ -4587,8 +4477,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (footballCardView != null) {
                 footballCardView.setVisibility(View.VISIBLE);
                 footballCardView.setAlpha(alpha);
-                footballCardView.setFocusable(isDockRow);
-                footballCardView.setClickable(isDockRow);
+                setFootballCardFocusable(isDockRow);
             }
             if (footballPillMinimalView != null) footballPillMinimalView.setVisibility(View.GONE);
         } else if (FootballScheduleManager.MODE_MINIMAL.equals(mode)) {
@@ -4659,6 +4548,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return ss;
     }
 
+    private void setFootballCardFocusable(boolean enabled) {
+        if (footballTopCard != null) {
+            footballTopCard.setFocusable(enabled);
+            footballTopCard.setClickable(enabled);
+        }
+        if (footballMiniRow != null) {
+            for (int i = 0; i < footballMiniRow.getChildCount(); i++) {
+                View child = footballMiniRow.getChildAt(i);
+                if (child != null) {
+                    child.setFocusable(enabled);
+                    child.setClickable(enabled);
+                }
+            }
+        }
+    }
+
     private void updateFootballWidget() {
         if (footballCardView == null && footballPillMinimalView == null) return;
         List<FootballScheduleManager.MatchItem> matches = FootballScheduleManager.getCachedMatches(this);
@@ -4679,185 +4584,302 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int timeColor = widgetYellowColor();
             int teamColor = isNeu ? (isNeuDark ? 0xFFF8FAFC : 0xFF1A202C) : 0xFFFFFFFF;
             int liveColor = (isNeu && !isNeuDark) ? 0xFFD32F2F : 0xFFFF453A;
-            int leagueCaptionColor = isNeu ? (isNeuDark ? 0xFF93C5FD : 0xFF334155) : (isDark ? 0xCC67E8F9 : 0xB8FFFFFF);
+            int leagueCaptionColor = isNeu ? (isNeuDark ? 0xFF93C5FD : 0xFF334155) : (isDark ? 0xCC67E8F9 : 0xCCFFFFFF);
 
-            if (footballLeagueTitle != null) {
-                footballLeagueTitle.setText("⚽ " + leagueName.toUpperCase(Locale.ROOT));
-            }
-            if (footballStatusBadge != null) {
-                float badgeRadius = 8f * density;
-                if (isNeu) {
-                    footballStatusBadge.setBackground(new NeumorphicDrawable(badgeRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
-                } else {
-                    GradientDrawable bBg = new GradientDrawable();
-                    bBg.setCornerRadius(badgeRadius);
-                    bBg.setColor(isDark ? 0x1A00F0FF : 0x26FFFFFF);
-                    bBg.setStroke(Math.max(1, Math.round(1.0f * density)), isDark ? 0x4D00F0FF : 0x40FFFFFF);
-                    footballStatusBadge.setBackground(bBg);
-                }
-                footballStatusBadge.setText(footballCardExpanded ? "✕ TUTUP" : "SELENGKAPNYA ▸");
-                footballStatusBadge.setTextColor(timeColor);
-            }
-
-            boolean showLiveSpotlight = !matches.isEmpty() && matches.get(0).isLive && footballLiveSpotlight != null;
-            if (showLiveSpotlight) {
-                FootballScheduleManager.MatchItem live = matches.get(0);
-                footballLiveSpotlight.setVisibility(View.VISIBLE);
-                if (footballRow1 != null) footballRow1.setVisibility(View.GONE);
-                if (footballDiv1 != null) footballDiv1.setVisibility(View.GONE);
-                if (footballRow2 != null) footballRow2.setVisibility(View.GONE);
-
-                String compLabel = (live.leagueName != null && !live.leagueName.isEmpty())
-                        ? live.leagueName.toUpperCase(Locale.ROOT)
+            // Row 1: Top Spotlight Card (First LIVE match, or nearest upcoming match)
+            if (!matches.isEmpty()) {
+                FootballScheduleManager.MatchItem m1 = matches.get(0);
+                String compLabel = (m1.leagueName != null && !m1.leagueName.isEmpty())
+                        ? m1.leagueName.toUpperCase(Locale.ROOT)
                         : leagueName.toUpperCase(Locale.ROOT);
                 if (footballLiveCaption != null) {
-                    footballLiveCaption.setText(formatLiveCaptionSpan(live.statusDetail, compLabel, liveColor, leagueCaptionColor));
+                    if (m1.isLive) {
+                        footballLiveCaption.setText(formatLiveCaptionSpan(m1.statusDetail, compLabel, liveColor, leagueCaptionColor));
+                    } else {
+                        footballLiveCaption.setText(compLabel);
+                        footballLiveCaption.setTextColor(leagueCaptionColor);
+                    }
                 }
-                if (footballLiveHome != null) footballLiveHome.setText(live.homeTeam);
-                if (footballLiveAway != null) footballLiveAway.setText(live.awayTeam);
+                if (footballLiveHome != null) footballLiveHome.setText(m1.homeTeam);
+                if (footballLiveAway != null) footballLiveAway.setText(m1.awayTeam);
                 if (footballLiveHomeLogo != null) {
-                    FootballScheduleManager.loadTeamCrest(this, live.homeLogo, live.homeShort, footballLiveHomeLogo);
+                    footballLiveHomeLogo.setVisibility(View.VISIBLE);
+                    FootballScheduleManager.loadTeamCrest(this, m1.homeLogo, m1.homeShort, footballLiveHomeLogo);
                 }
                 if (footballLiveAwayLogo != null) {
-                    FootballScheduleManager.loadTeamCrest(this, live.awayLogo, live.awayShort, footballLiveAwayLogo);
+                    footballLiveAwayLogo.setVisibility(View.VISIBLE);
+                    FootballScheduleManager.loadTeamCrest(this, m1.awayLogo, m1.awayShort, footballLiveAwayLogo);
                 }
                 if (footballLiveScore != null) {
-                    footballLiveScore.setText(live.getScoreOrVs());
-                    footballLiveScore.setTextColor(teamColor);
+                    footballLiveScore.setText(m1.getScoreOrVs());
+                    footballLiveScore.setTextSize(m1.isLive ? 17f : 11.5f);
+                    footballLiveScore.setTextColor(m1.isLive ? teamColor : timeColor);
                 }
             } else {
-                // Standard 2-slot mode when no match is live
-                if (footballLiveSpotlight != null) footballLiveSpotlight.setVisibility(View.GONE);
-                if (footballRow1 != null) footballRow1.setVisibility(View.VISIBLE);
-                if (footballDiv1 != null) footballDiv1.setVisibility(View.VISIBLE);
-                if (footballRow2 != null) footballRow2.setVisibility(View.VISIBLE);
-
-                if (!matches.isEmpty()) {
-                    FootballScheduleManager.MatchItem m1 = matches.get(0);
-                    if (footballRow1League != null) {
-                        String compLabel = (m1.leagueName != null && !m1.leagueName.isEmpty())
-                                ? m1.leagueName.toUpperCase(Locale.ROOT)
-                                : leagueName.toUpperCase(Locale.ROOT);
-                        if (m1.isLive) {
-                            footballRow1League.setText(formatLiveCaptionSpan(m1.statusDetail, compLabel, liveColor, leagueCaptionColor));
-                        } else {
-                            footballRow1League.setText(compLabel);
-                            footballRow1League.setTextColor(leagueCaptionColor);
-                        }
-                    }
-                    if (footballRow1Home != null) footballRow1Home.setText(m1.homeTeam);
-                    if (footballRow1Away != null) footballRow1Away.setText(m1.awayTeam);
-                    if (footballRow1HomeLogo != null) {
-                        footballRow1HomeLogo.setVisibility(View.VISIBLE);
-                        FootballScheduleManager.loadTeamCrest(this, m1.homeLogo, m1.homeShort, footballRow1HomeLogo);
-                    }
-                    if (footballRow1AwayLogo != null) {
-                        footballRow1AwayLogo.setVisibility(View.VISIBLE);
-                        FootballScheduleManager.loadTeamCrest(this, m1.awayLogo, m1.awayShort, footballRow1AwayLogo);
-                    }
-                    if (footballRow1Time != null) {
-                        footballRow1Time.setText(m1.getScoreOrVs());
-                        footballRow1Time.setTextColor(m1.isLive ? teamColor : timeColor);
-                    }
-                } else {
-                    if (footballRow1League != null) {
-                        footballRow1League.setText(leagueName.toUpperCase(Locale.ROOT));
-                        footballRow1League.setTextColor(leagueCaptionColor);
-                    }
-                    if (footballRow1Home != null) footballRow1Home.setText("Memuat");
-                    if (footballRow1Away != null) footballRow1Away.setText("Jadwal...");
-                    if (footballRow1HomeLogo != null) footballRow1HomeLogo.setVisibility(View.GONE);
-                    if (footballRow1AwayLogo != null) footballRow1AwayLogo.setVisibility(View.GONE);
-                    if (footballRow1Time != null) {
-                        footballRow1Time.setText("•••");
-                        footballRow1Time.setTextColor(timeColor);
-                    }
+                if (footballLiveCaption != null) {
+                    footballLiveCaption.setText(leagueName.toUpperCase(Locale.ROOT));
+                    footballLiveCaption.setTextColor(leagueCaptionColor);
                 }
-
-                if (matches.size() > 1) {
-                    FootballScheduleManager.MatchItem m2 = matches.get(1);
-                    if (footballRow2League != null) {
-                        footballRow2League.setVisibility(View.VISIBLE);
-                        String compLabel2 = (m2.leagueName != null && !m2.leagueName.isEmpty())
-                                ? m2.leagueName.toUpperCase(Locale.ROOT)
-                                : leagueName.toUpperCase(Locale.ROOT);
-                        if (m2.isLive) {
-                            footballRow2League.setText(formatLiveCaptionSpan(m2.statusDetail, compLabel2, liveColor, leagueCaptionColor));
-                        } else {
-                            footballRow2League.setText(compLabel2);
-                            footballRow2League.setTextColor(leagueCaptionColor);
-                        }
-                    }
-                    if (footballRow2Home != null) footballRow2Home.setText(m2.homeTeam);
-                    if (footballRow2Away != null) footballRow2Away.setText(m2.awayTeam);
-                    if (footballRow2HomeLogo != null) {
-                        footballRow2HomeLogo.setVisibility(View.VISIBLE);
-                        FootballScheduleManager.loadTeamCrest(this, m2.homeLogo, m2.homeShort, footballRow2HomeLogo);
-                    }
-                    if (footballRow2AwayLogo != null) {
-                        footballRow2AwayLogo.setVisibility(View.VISIBLE);
-                        FootballScheduleManager.loadTeamCrest(this, m2.awayLogo, m2.awayShort, footballRow2AwayLogo);
-                    }
-                    if (footballRow2Time != null) {
-                        footballRow2Time.setText(m2.getScoreOrVs());
-                        footballRow2Time.setTextColor(m2.isLive ? teamColor : timeColor);
-                    }
-                } else {
-                    if (footballRow2League != null) {
-                        footballRow2League.setVisibility(View.VISIBLE);
-                        footballRow2League.setText("JADWAL BERIKUTNYA");
-                        footballRow2League.setTextColor(leagueCaptionColor);
-                    }
-                    if (footballRow2Home != null) footballRow2Home.setText("—");
-                    if (footballRow2Away != null) footballRow2Away.setText("—");
-                    if (footballRow2HomeLogo != null) footballRow2HomeLogo.setVisibility(View.GONE);
-                    if (footballRow2AwayLogo != null) footballRow2AwayLogo.setVisibility(View.GONE);
-                    if (footballRow2Time != null) {
-                        footballRow2Time.setText("•••");
-                        footballRow2Time.setTextColor(timeColor);
-                    }
+                if (footballLiveHome != null) footballLiveHome.setText("Memuat");
+                if (footballLiveAway != null) footballLiveAway.setText("Jadwal...");
+                if (footballLiveHomeLogo != null) footballLiveHomeLogo.setVisibility(View.GONE);
+                if (footballLiveAwayLogo != null) footballLiveAwayLogo.setVisibility(View.GONE);
+                if (footballLiveScore != null) {
+                    footballLiveScore.setText("•••");
+                    footballLiveScore.setTextSize(13f);
+                    footballLiveScore.setTextColor(timeColor);
                 }
             }
-        }
 
-        if (footballCardExpanded) {
-            populateFootballExpandedList();
+            // Row 2: Horizontal Scrollable Mini Cards (2 visible at once: 162dp + 8dp gap + 162dp = 332dp)
+            if (footballMiniRow != null) {
+                footballMiniRow.removeAllViews();
+                boolean isDockRow = (lastFocused < COLUMNS);
+                int count = Math.max(0, Math.min(matches.size() - 1, 12));
+                if (count == 0) {
+                    // Show 2 clean placeholder mini cards so footprint stays visually balanced
+                    for (int p = 0; p < 2; p++) {
+                        LinearLayout card = createFootballMiniCard(null, p, 2, isNeu, isNeuDark, isDark,
+                                teamColor, timeColor, liveColor, leagueCaptionColor, isDockRow);
+                        footballMiniRow.addView(card);
+                    }
+                } else {
+                    for (int i = 0; i < count; i++) {
+                        FootballScheduleManager.MatchItem m = matches.get(i + 1);
+                        LinearLayout card = createFootballMiniCard(m, i, count, isNeu, isNeuDark, isDark,
+                                teamColor, timeColor, liveColor, leagueCaptionColor, isDockRow);
+                        footballMiniRow.addView(card);
+                    }
+                }
+                if (footballMiniScroll != null) {
+                    footballMiniScroll.scrollTo(0, 0);
+                }
+            }
         }
     }
 
-    /**
-     * Batas kartu bola saat melebar, dalam koordinat mainContent: atas = tepat di bawah tombol menu
-     * kanan atas, bawah = tepat di atas tray dock baris pertama (posisi parkir). Null bila belum siap.
-     */
-    private float[] footballExpandedBounds() {
-        View tb = findViewById(R.id.topButtons);
-        if (tb == null || gridWrap == null || grid == null || grid.getPaddingTop() <= 0) return null;
-        float gap = 4f * density;
-        // Bawah tombol yang terlihat (topButtons sendiri setinggi blok jam, jadi pakai anaknya).
-        float buttonsBottom = -1f;
-        if (tb instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) tb;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View c = g.getChildAt(i);
-                if (c.getVisibility() != View.VISIBLE || c.getHeight() <= 0) continue;
-                buttonsBottom = Math.max(buttonsBottom, tb.getTop() + c.getBottom());
-            }
-        }
-        if (buttonsBottom < 0) buttonsBottom = tb.getBottom();
-        float top = buttonsBottom + gap;
+    private LinearLayout createFootballMiniCard(
+            FootballScheduleManager.MatchItem m, final int idx, final int total,
+            boolean isNeu, boolean isNeuDark, boolean isDark,
+            int teamColor, int timeColor, int liveColor, int captionColor, boolean focusable) {
+        Typeface outfit = getResources().getFont(R.font.outfit);
+        float slotRadius = 11f * density;
+        int cardW = Math.round(162f * density);
+        int gapPx = Math.round(8f * density);
 
-        // Atas tray dock: kartu baris pertama di posisi parkir dikurangi bantalan tray (DockDecoration 14dp).
-        float cardTopInItem = 0f;
-        RecyclerView.ViewHolder first = grid.findViewHolderForAdapterPosition(0);
-        if (first != null) {
-            View card = first.itemView.findViewById(R.id.card);
-            if (card != null) cardTopInItem = card.getTop();
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setFocusable(focusable);
+        card.setClickable(focusable);
+        card.setPadding(Math.round(7f * density), Math.round(5f * density), Math.round(7f * density), Math.round(5f * density));
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.MATCH_PARENT);
+        if (idx < total - 1) lp.rightMargin = gapPx;
+        card.setLayoutParams(lp);
+
+        if (isDark) {
+            StateListDrawable sld = new StateListDrawable();
+            GradientDrawable focused = new GradientDrawable();
+            focused.setColor(0xFF0A0A12);
+            focused.setCornerRadius(slotRadius);
+            focused.setStroke(Math.max(1, Math.round(1.4f * density)), 0xFF00F0FF);
+            GradientDrawable normal = new GradientDrawable();
+            normal.setColor(0xEE0A0C12);
+            normal.setCornerRadius(slotRadius);
+            normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x28FFFFFF);
+            sld.addState(new int[]{android.R.attr.state_focused}, focused);
+            sld.addState(new int[]{}, normal);
+            card.setBackground(sld);
+        } else if (isNeu) {
+            StateListDrawable sld = new StateListDrawable();
+            sld.addState(new int[]{android.R.attr.state_focused},
+                    new NeumorphicDrawable(slotRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
+            sld.addState(new int[]{},
+                    new NeumorphicDrawable(slotRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
+            card.setBackground(sld);
+        } else {
+            card.setBackground(createGlassCardStateDrawable(card, slotRadius, 0.6f));
         }
-        float trayTop = gridWrap.getTop() + grid.getTop() + grid.getPaddingTop()
-                + 6f * density + cardTopInItem - 14f * density;
-        float bottom = trayTop - gap;
-        if (bottom - top < 153f * density) return null;
-        return new float[]{top, bottom};
+
+        // Line 1: Compact League / Live badge
+        TextView topLine = new TextView(this);
+        topLine.setTextSize(8f);
+        topLine.setTypeface(outfit, Typeface.BOLD);
+        topLine.setFontVariationSettings("'wght' 700");
+        topLine.setLetterSpacing(0.05f);
+        topLine.setSingleLine(true);
+        topLine.setEllipsize(TextUtils.TruncateAt.END);
+        topLine.setIncludeFontPadding(false);
+        if (!isNeu) topLine.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+        if (m == null) {
+            topLine.setText("JADWAL BERIKUTNYA");
+            topLine.setTextColor(captionColor);
+        } else if (m.isLive) {
+            String tag = formatCompactLeagueTag(m);
+            topLine.setText(formatLiveCaptionSpan(m.statusDetail, tag, liveColor, captionColor));
+        } else {
+            topLine.setText(formatCompactLeagueTag(m));
+            topLine.setTextColor(captionColor);
+        }
+        card.addView(topLine);
+
+        // Line 2: [Crest] HOME  vs/score  AWAY [Crest]
+        LinearLayout midRow = new LinearLayout(this);
+        midRow.setOrientation(LinearLayout.HORIZONTAL);
+        midRow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        midLp.topMargin = Math.round(3.5f * density);
+        midLp.bottomMargin = Math.round(3.5f * density);
+
+        if (m != null) {
+            int crestPx = Math.round(16f * density);
+            ImageView hLogo = new ImageView(this);
+            hLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FootballScheduleManager.loadTeamCrest(this, m.homeLogo, m.homeShort, hLogo);
+            LinearLayout.LayoutParams hlLp = new LinearLayout.LayoutParams(crestPx, crestPx);
+            hlLp.rightMargin = Math.round(4f * density);
+            midRow.addView(hLogo, hlLp);
+
+            TextView hShort = new TextView(this);
+            hShort.setText(shortTeamCode(m.homeShort, m.homeTeam));
+            hShort.setTextSize(10.5f);
+            hShort.setTextColor(teamColor);
+            hShort.setTypeface(outfit, Typeface.BOLD);
+            hShort.setFontVariationSettings("'wght' 700");
+            hShort.setSingleLine(true);
+            hShort.setIncludeFontPadding(false);
+            if (!isNeu) hShort.setShadowLayer(2f, 0, 1f, 0x80000000);
+            midRow.addView(hShort);
+
+            TextView vs = new TextView(this);
+            vs.setText(m.isLive ? (" " + m.homeScore + "-" + m.awayScore + " ") : " vs ");
+            vs.setTextSize(m.isLive ? 10.5f : 9f);
+            vs.setTextColor(m.isLive ? liveColor : captionColor);
+            vs.setTypeface(outfit, Typeface.BOLD);
+            vs.setFontVariationSettings("'wght' 700");
+            vs.setSingleLine(true);
+            vs.setIncludeFontPadding(false);
+            midRow.addView(vs);
+
+            TextView aShort = new TextView(this);
+            aShort.setText(shortTeamCode(m.awayShort, m.awayTeam));
+            aShort.setTextSize(10.5f);
+            aShort.setTextColor(teamColor);
+            aShort.setTypeface(outfit, Typeface.BOLD);
+            aShort.setFontVariationSettings("'wght' 700");
+            aShort.setSingleLine(true);
+            aShort.setIncludeFontPadding(false);
+            if (!isNeu) aShort.setShadowLayer(2f, 0, 1f, 0x80000000);
+            midRow.addView(aShort);
+
+            ImageView aLogo = new ImageView(this);
+            aLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FootballScheduleManager.loadTeamCrest(this, m.awayLogo, m.awayShort, aLogo);
+            LinearLayout.LayoutParams alLp = new LinearLayout.LayoutParams(crestPx, crestPx);
+            alLp.leftMargin = Math.round(4f * density);
+            midRow.addView(aLogo, alLp);
+        } else {
+            TextView dash = new TextView(this);
+            dash.setText("—  vs  —");
+            dash.setTextSize(10.5f);
+            dash.setTextColor(captionColor);
+            dash.setTypeface(outfit);
+            dash.setIncludeFontPadding(false);
+            midRow.addView(dash);
+        }
+        card.addView(midRow, midLp);
+
+        // Line 3: Kick-off time / LIVE status
+        TextView botLine = new TextView(this);
+        botLine.setTextSize(9.5f);
+        botLine.setTypeface(outfit, Typeface.BOLD);
+        botLine.setFontVariationSettings("'wght' 700");
+        botLine.setSingleLine(true);
+        botLine.setEllipsize(TextUtils.TruncateAt.END);
+        botLine.setIncludeFontPadding(false);
+        if (!isNeu) botLine.setShadowLayer(1.5f, 0, 1f, 0x80000000);
+        if (m == null) {
+            botLine.setText("•••");
+            botLine.setTextColor(captionColor);
+        } else if (m.isLive) {
+            botLine.setText(m.statusDetail != null && !m.statusDetail.isEmpty() ? m.statusDetail : "LIVE");
+            botLine.setTextColor(liveColor);
+        } else {
+            botLine.setText(m.timeStr != null && !m.timeStr.isEmpty() ? m.timeStr : m.getScoreOrVs());
+            botLine.setTextColor(timeColor);
+        }
+        card.addView(botLine);
+
+        // Opsi 1 D-pad navigation: Left/Right scrolls Row 2 carousel; Left at index 0 moves to left widget
+        card.setOnClickListener(v -> {
+            SoundEffects.playSelect();
+            showFootballFixturesDialog();
+        });
+        card.setOnLongClickListener(v -> {
+            SoundEffects.playSelect();
+            showFootballLeagueFilterDialog();
+            return true;
+        });
+        card.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) {
+                SoundEffects.playNav();
+                hideShelf();
+                if (glider != null) glider.hide();
+                if (footballMiniScroll != null) {
+                    int targetX = Math.max(0, v.getLeft() - (idx > 0 ? Math.round(4f * density) : 0));
+                    footballMiniScroll.smoothScrollTo(targetX, 0);
+                }
+            }
+        });
+        card.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                if (footballTopCard != null) {
+                    footballTopCard.requestFocus();
+                    return true;
+                }
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                focusTile(lastFocused % COLUMNS);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                if (idx == 0) {
+                    View leftCard = activeLeftCard();
+                    if (leftCard != null) leftCard.requestFocus();
+                    return true;
+                }
+                if (footballMiniRow != null && idx - 1 >= 0) {
+                    View prev = footballMiniRow.getChildAt(idx - 1);
+                    if (prev != null) prev.requestFocus();
+                    return true;
+                }
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                if (footballMiniRow != null && idx + 1 < footballMiniRow.getChildCount()) {
+                    View next = footballMiniRow.getChildAt(idx + 1);
+                    if (next != null) next.requestFocus();
+                }
+                return true;
+            }
+            return false;
+        });
+
+        return card;
+    }
+
+    private static String shortTeamCode(String shortCode, String fullName) {
+        if (shortCode != null && !shortCode.trim().isEmpty()) {
+            String s = shortCode.trim().toUpperCase(Locale.ROOT);
+            return s.length() > 4 ? s.substring(0, 4) : s;
+        }
+        if (fullName != null && !fullName.trim().isEmpty()) {
+            String clean = fullName.trim().replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+            return clean.length() > 3 ? clean.substring(0, 3) : clean;
+        }
+        return "TBD";
     }
 
     /**
@@ -4873,264 +4895,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             desiredTop = Math.min(minSafeTop, maxTop);
         }
         return desiredTop;
-    }
-
-    /** Geser Y kartu bola dalam keadaan normal, konsisten 100% dengan {@link #alignTopButtons()}. */
-    private float footballNormalDy(int cardH) {
-        View lb = findViewById(R.id.leftBlock);
-        if (lb == null || gridWrap == null || grid == null || grid.getPaddingTop() <= 0) {
-            return footballCardView.getTranslationY();
-        }
-        float parkedDockTopInMain = gridWrap.getTop() + grid.getPaddingTop();
-        float shelfH = 24f * density;
-        float shelfTopInMain = parkedDockTopInMain - (HERO_GAP_DP * density) - shelfH;
-        float desiredTop = computeBigWidgetTop(lb.getBottom(), shelfTopInMain, cardH);
-        return Math.round(desiredTop - footballCardView.getTop());
-    }
-
-    private void expandFootballCard(boolean expand) {
-        if (footballCardView == null || footballCardAnimating || footballCardExpanded == expand) return;
-
-        final int defaultH = Math.round(153f * density);
-        float[] bounds = footballExpandedBounds();
-        if (expand && bounds == null) return;   // layout belum siap; jangan melebar ke ukuran tebakan
-
-        footballCardExpanded = expand;
-        footballCardAnimating = true;
-        SoundEffects.playSelect();
-
-        // Semua target dihitung sekali di awal; tidak ada yang dihitung ulang di tengah animasi.
-        final int baseTop = footballCardView.getTop();
-        final int startH = footballCardView.getHeight() > 0 ? footballCardView.getHeight() : defaultH;
-        final float startDy = footballCardView.getTranslationY();
-        final int endH;
-        final float endDy;
-        if (expand) {
-            endH = Math.round(bounds[1] - bounds[0]);
-            endDy = Math.round(bounds[0] - baseTop);
-        } else {
-            endH = defaultH;
-            endDy = footballNormalDy(defaultH);
-        }
-        final float topLimit = expand ? bounds[0] : -Float.MAX_VALUE;
-        final float bottomLimit = expand ? bounds[1] : Float.MAX_VALUE;
-
-        if (expand) {
-            populateFootballExpandedList();
-            if (footballRowsContainer != null) footballRowsContainer.setVisibility(View.GONE);
-            if (footballExpandedScroll != null) {
-                footballExpandedScroll.setVisibility(View.VISIBLE);
-                footballExpandedScroll.setAlpha(0f);
-                footballExpandedScroll.animate().alpha(1f).setDuration(220).start();
-                footballExpandedScroll.scrollTo(0, 0);
-            }
-            if (footballStatusBadge != null) {
-                footballStatusBadge.setText("✕ TUTUP");
-            }
-        } else {
-            if (footballExpandedScroll != null) {
-                footballExpandedScroll.animate().alpha(0f).setDuration(120).withEndAction(() -> {
-                    if (footballExpandedScroll != null) footballExpandedScroll.setVisibility(View.GONE);
-                    if (footballRowsContainer != null) footballRowsContainer.setVisibility(View.VISIBLE);
-                }).start();
-            }
-            updateFootballWidget();
-        }
-
-        ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(reducedMotion ? 120 : 300);
-        anim.setInterpolator(new DecelerateInterpolator(1.5f));
-        anim.addUpdateListener(va -> {
-            float frac = (float) va.getAnimatedValue();
-            int curH = Math.round(startH + (endH - startH) * frac);
-            float curDy = startDy + (endDy - startDy) * frac;
-            // Tinggi dan posisi bergerak bersama; dijepit supaya tidak pernah lewat batas atas/bawah.
-            float curTop = baseTop + curDy;
-            if (curTop < topLimit) {
-                curDy = topLimit - baseTop;
-                curTop = topLimit;
-            }
-            if (curTop + curH > bottomLimit) curH = Math.round(bottomLimit - curTop);
-            ViewGroup.LayoutParams lp = footballCardView.getLayoutParams();
-            if (lp.height != curH) {
-                lp.height = curH;
-                footballCardView.setLayoutParams(lp);
-            }
-            footballCardView.setTranslationY(curDy);
-        });
-        anim.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                ViewGroup.LayoutParams lp = footballCardView.getLayoutParams();
-                lp.height = endH;
-                footballCardView.setLayoutParams(lp);
-                footballCardView.setTranslationY(endDy);
-                footballCardAnimating = false;
-                if (!expand) {
-                    if (footballRowsContainer != null) footballRowsContainer.setVisibility(View.VISIBLE);
-                    if (footballExpandedScroll != null) footballExpandedScroll.setVisibility(View.GONE);
-                    updateFootballWidget();
-                } else {
-                    footballCardView.requestFocus();
-                }
-            }
-        });
-        anim.start();
-    }
-
-    private void populateFootballExpandedList() {
-        if (footballExpandedList == null) return;
-        footballExpandedList.removeAllViews();
-
-        List<FootballScheduleManager.MatchItem> matches = FootballScheduleManager.getCachedMatches(this);
-        String defaultLeague = FootballScheduleManager.getLeagueDisplayName(FootballScheduleManager.getLeagueFilter(this));
-        boolean isNeu = ThemeManager.isNeumorphism(this);
-        boolean isNeuDark = ThemeManager.isNeumorphismDark(this);
-        boolean isDark = ThemeManager.isDarkGlow(this);
-        int timeColor = widgetYellowColor();
-        int liveColor = (isNeu && !isNeuDark) ? 0xFFD32F2F : 0xFFFF453A;
-        int teamColor = isNeu ? (isNeuDark ? 0xFFF8FAFC : 0xFF1A202C) : 0xFFFFFFFF;
-        int leagueCaptionColor = isNeu ? (isNeuDark ? 0xFF93C5FD : 0xFF334155) : (isDark ? 0xCC67E8F9 : 0xB8FFFFFF);
-        int mutedColor = isNeu ? (isNeuDark ? 0x99E2E8F0 : 0x992C3440) : 0x99FFFFFF;
-        int divColor = isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2E00F0FF : 0x1AFFFFFF);
-
-        if (matches.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("Belum ada jadwal pertandingan.");
-            empty.setTextColor(mutedColor);
-            empty.setTextSize(12f);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, Math.round(20 * density), 0, Math.round(20 * density));
-            footballExpandedList.addView(empty);
-            return;
-        }
-
-        Typeface outfit = getResources().getFont(R.font.outfit);
-        float pillRadius = 8f * density;
-
-        // Opsi A expanded: exact same 2-line slot format (subtle league caption + full-width Home | Pill | Away)
-        for (int i = 0; i < matches.size(); i++) {
-            FootballScheduleManager.MatchItem m = matches.get(i);
-
-            LinearLayout slot = new LinearLayout(this);
-            slot.setOrientation(LinearLayout.VERTICAL);
-            slot.setGravity(Gravity.CENTER_HORIZONTAL);
-            slot.setPadding(Math.round(2 * density), Math.round(6 * density), Math.round(2 * density), Math.round(6 * density));
-
-            // Subtle league caption line above teams
-            TextView leagueCap = new TextView(this);
-            String compLabel = (m.leagueName != null && !m.leagueName.isEmpty())
-                    ? m.leagueName.toUpperCase(Locale.ROOT)
-                    : defaultLeague.toUpperCase(Locale.ROOT);
-            if (m.isLive) {
-                leagueCap.setText(formatLiveCaptionSpan(m.statusDetail, compLabel, liveColor, leagueCaptionColor));
-            } else {
-                leagueCap.setText(compLabel);
-                leagueCap.setTextColor(leagueCaptionColor);
-            }
-            leagueCap.setTextSize(8.5f);
-            leagueCap.setTypeface(outfit);
-            leagueCap.setFontVariationSettings("'wght' 600");
-            leagueCap.setLetterSpacing(0.06f);
-            leagueCap.setSingleLine(true);
-            leagueCap.setEllipsize(TextUtils.TruncateAt.END);
-            leagueCap.setIncludeFontPadding(false);
-            LinearLayout.LayoutParams lpCap = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lpCap.bottomMargin = Math.round(3 * density);
-            slot.addView(leagueCap, lpCap);
-
-            // Pro Model 2 Dual Crest Row: Home | Crest | Pill | Crest | Away
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-
-            TextView home = new TextView(this);
-            home.setText(m.homeTeam);
-            home.setTextColor(teamColor);
-            home.setTextSize(11.5f);
-            home.setTypeface(outfit);
-            home.setFontVariationSettings("'wght' 650");
-            home.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            home.setSingleLine(true);
-            home.setEllipsize(TextUtils.TruncateAt.END);
-            home.setIncludeFontPadding(false);
-
-            int crestPx = Math.round(18 * density);
-            ImageView homeLogoView = new ImageView(this);
-            homeLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            FootballScheduleManager.loadTeamCrest(this, m.homeLogo, m.homeShort, homeLogoView);
-
-            TextView time = new TextView(this);
-            time.setText(m.getScoreOrVs());
-            time.setTextColor(m.isLive ? teamColor : timeColor);
-            time.setTextSize(10f);
-            time.setTypeface(outfit, Typeface.BOLD);
-            time.setFontVariationSettings("'wght' 700");
-            time.setGravity(Gravity.CENTER);
-            time.setMinWidth(Math.round(56 * density));
-            time.setSingleLine(true);
-            time.setIncludeFontPadding(false);
-            time.setPadding(Math.round(6 * density), Math.round(2 * density), Math.round(6 * density), Math.round(2 * density));
-
-            if (isNeu) {
-                time.setBackground(new NeumorphicDrawable(pillRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
-            } else if (isDark) {
-                GradientDrawable pBg = new GradientDrawable();
-                pBg.setColor(0x1A00F0FF);
-                pBg.setCornerRadius(pillRadius);
-                pBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x4000F0FF);
-                time.setBackground(pBg);
-            } else {
-                GradientDrawable pBg = new GradientDrawable();
-                pBg.setColor(0x24FFFFFF);
-                pBg.setCornerRadius(pillRadius);
-                pBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x38FFFFFF);
-                time.setBackground(pBg);
-            }
-
-            ImageView awayLogoView = new ImageView(this);
-            awayLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            FootballScheduleManager.loadTeamCrest(this, m.awayLogo, m.awayShort, awayLogoView);
-
-            TextView away = new TextView(this);
-            away.setText(m.awayTeam);
-            away.setTextColor(teamColor);
-            away.setTextSize(11.5f);
-            away.setTypeface(outfit);
-            away.setFontVariationSettings("'wght' 650");
-            away.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            away.setSingleLine(true);
-            away.setEllipsize(TextUtils.TruncateAt.END);
-            away.setIncludeFontPadding(false);
-
-            LinearLayout.LayoutParams lpHome = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            LinearLayout.LayoutParams lpHomeLogo = new LinearLayout.LayoutParams(crestPx, crestPx);
-            lpHomeLogo.setMarginStart(Math.round(5 * density));
-            LinearLayout.LayoutParams lpTime = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lpTime.setMargins(Math.round(6 * density), 0, Math.round(6 * density), 0);
-            LinearLayout.LayoutParams lpAwayLogo = new LinearLayout.LayoutParams(crestPx, crestPx);
-            lpAwayLogo.setMarginEnd(Math.round(5 * density));
-            LinearLayout.LayoutParams lpAway = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-
-            row.addView(home, lpHome);
-            row.addView(homeLogoView, lpHomeLogo);
-            row.addView(time, lpTime);
-            row.addView(awayLogoView, lpAwayLogo);
-            row.addView(away, lpAway);
-            slot.addView(row, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            footballExpandedList.addView(slot, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            if (i < matches.size() - 1) {
-                View div = new View(this);
-                div.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(1 * density)));
-                div.setBackgroundColor(divColor);
-                footballExpandedList.addView(div);
-            }
-        }
     }
 
     private void showFootballFixturesDialog() {
