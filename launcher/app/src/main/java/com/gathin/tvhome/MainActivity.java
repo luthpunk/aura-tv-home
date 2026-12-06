@@ -4395,19 +4395,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private String weatherModeLabel(String mode) {
         if (WIDGET_MODE_MINIMAL.equals(mode)) return "Kecil";
         if (WIDGET_MODE_LARGE.equals(mode)) return "Besar";
-        return "OFF";
+        return "Off";
     }
 
     private String prayerModeLabel(String mode) {
         if (PRAYER_MODE_RIGHT.equals(mode)) return "Kanan";
         if (PRAYER_MODE_LEFT.equals(mode)) return "Kiri";
-        return "OFF";
+        return "Off";
     }
 
     private String footballModeLabel(String mode) {
         if (FootballScheduleManager.MODE_MINIMAL.equals(mode)) return "Marquee";
         if (FootballScheduleManager.MODE_LARGE.equals(mode)) return "Besar";
-        return "OFF";
+        return "Off";
     }
 
     private View[] topBarButtonsInOrder() {
@@ -5883,7 +5883,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             final String key = cat[0];
             final String label = cat[1];
             boolean isActive = key.equalsIgnoreCase(currentKey);
-            String title = label + (isActive ? " : AKTIF" : "");
+            String title = label + (isActive ? " : Aktif" : "");
             addInputRow(rows, null, 0, title, -1, () -> {
                 SoundEffects.playSelect();
                 switchWallpaperCategory(key);
@@ -5900,21 +5900,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Ganti Wallpaper Otomatis (Di atas Ganti Gambar Lain, ikon berbeda)
         final View[] rowAutoWallHolder = new View[1];
         rowAutoWallHolder[0] = addInputRow(rows, null, R.drawable.ic_lock,
-                "Ganti Otomatis : " + (isWallpaperAutoRotateEnabled() ? "AKTIF" : "NONAKTIF"), -1, () -> {
+                "Ganti Otomatis : " + (isWallpaperAutoRotateEnabled() ? "Aktif" : "Nonaktif"), -1, () -> {
             SoundEffects.playSelect();
             boolean nextAuto = !isWallpaperAutoRotateEnabled();
             setWallpaperAutoRotateEnabled(nextAuto);
-            updateRowStatus(rowAutoWallHolder[0], nextAuto ? "AKTIF" : "NONAKTIF");
+            updateRowStatus(rowAutoWallHolder[0], nextAuto ? "Aktif" : "Nonaktif");
             showToast(nextAuto
-                    ? "Ganti wallpaper otomatis: AKTIF"
-                    : "Ganti wallpaper otomatis: NONAKTIF (gambar dikunci)");
+                    ? "Ganti wallpaper otomatis: Aktif"
+                    : "Ganti wallpaper otomatis: Nonaktif (gambar dikunci)");
         });
 
-        // Ganti Gambar Lain (Paling bawah)
+        // Ganti Gambar Lain (Paling bawah — tetap di menu agar mudah pilih gambar yang cocok)
         addInputRow(rows, null, R.drawable.ic_restart, "Ganti Gambar Lain", -1, () -> {
             SoundEffects.playSelect();
             showNextWallpaper(true);
-            closeMenuAndFocusApp();
         });
     }
 
@@ -6034,7 +6033,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             final String key = t[0];
             final String name = t[1];
             boolean isActive = key.equalsIgnoreCase(activeTheme);
-            String title = name + (isActive ? " : AKTIF" : "");
+            String title = name + (isActive ? " : Aktif" : "");
             addInputRow(rows, null, 0, title, -1, () -> {
                 SoundEffects.playSelect();
                 if (glider != null) glider.hideNow();
@@ -6084,7 +6083,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (WIDGET_MODE_LARGE.equals(next) && PRAYER_MODE_LEFT.equals(getPrayerWidgetMode())) {
                 setPrayerWidgetMode(PRAYER_MODE_NONE);
                 applyPrayerWidgetMode();
-                updateRowStatus(rowPrayerHolder[0], "OFF");
+                updateRowStatus(rowPrayerHolder[0], "Off");
             }
             setWeatherWidgetMode(next);
             applyWeatherWidgetMode();
@@ -6101,11 +6100,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     && FootballScheduleManager.MODE_LARGE.equals(FootballScheduleManager.getWidgetMode(this))) {
                 FootballScheduleManager.setWidgetMode(this, FootballScheduleManager.MODE_NONE);
                 applyFootballWidgetMode();
-                updateRowStatus(rowFootballHolder[0], "OFF");
+                updateRowStatus(rowFootballHolder[0], "Off");
             } else if (PRAYER_MODE_LEFT.equals(next) && WIDGET_MODE_LARGE.equals(getWeatherWidgetMode())) {
                 setWeatherWidgetMode(WIDGET_MODE_NONE);
                 applyWeatherWidgetMode();
-                updateRowStatus(rowWeatherHolder[0], "OFF");
+                updateRowStatus(rowWeatherHolder[0], "Off");
             }
             setPrayerWidgetMode(next);
             applyPrayerWidgetMode();
@@ -6130,7 +6129,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (FootballScheduleManager.MODE_LARGE.equals(next) && PRAYER_MODE_RIGHT.equals(getPrayerWidgetMode())) {
                 setPrayerWidgetMode(PRAYER_MODE_NONE);
                 applyPrayerWidgetMode();
-                updateRowStatus(rowPrayerHolder[0], "OFF");
+                updateRowStatus(rowPrayerHolder[0], "Off");
             }
             FootballScheduleManager.setWidgetMode(this, next);
             applyFootballWidgetMode();
@@ -6157,7 +6156,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             updateRowStatus(rowTimeoutHolder[0], ClockDream.getTimeoutLabel(nextMin));
             ensureSystemScreensaverAndSleepSettings();
             showToast(nextMin <= 0
-                    ? "Screensaver: OFF"
+                    ? "Screensaver: Off"
                     : "Waktu Screensaver: " + ClockDream.getTimeoutLabel(nextMin));
         });
 
@@ -6193,7 +6192,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             final String code = l[0];
             final String name = l[1];
             boolean isActive = code.equalsIgnoreCase(current);
-            String title = name + (isActive ? " : AKTIF" : "");
+            String title = name + (isActive ? " : Aktif" : "");
             addInputRow(rows, null, 0, title, -1, () -> {
                 SoundEffects.playSelect();
                 FootballScheduleManager.setLeagueFilter(MainActivity.this, code);
@@ -6220,7 +6219,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             final String key = s[0];
             final String name = s[1];
             boolean isActive = key.equalsIgnoreCase(activeTheme);
-            String title = name + (isActive ? " : AKTIF" : "");
+            String title = name + (isActive ? " : Aktif" : "");
             addInputRow(rows, null, 0, title, -1, () -> {
                 SoundEffects.playSelect();
                 SoundEffects.setTheme(MainActivity.this, key);
@@ -6248,7 +6247,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             final int cols = options[i][0];
             String label = labels[i];
             boolean isActive = (cols == currentCols);
-            String title = label + (isActive ? " : AKTIF" : "");
+            String title = label + (isActive ? " : Aktif" : "");
             addInputRow(rows, null, 0, title, -1, () -> {
                 SoundEffects.playSelect();
                 applyDockColumns(cols);
@@ -6316,7 +6315,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!HomeSettingsActivity.isDefaultHomeApp(this)) {
             boolean ovOn = HomeKeyService.isStockOverrideEnabled(this)
                     && HomeKeyService.isAccessibilityEnabledInSystem(this);
-            String ovLabel = "Ganti Peluncur : " + (ovOn ? "AKTIF" : "NONAKTIF");
+            String ovLabel = "Ganti Peluncur : " + (ovOn ? "Aktif" : "Nonaktif");
             addInputRow(rows, null, R.drawable.ic_home_settings, ovLabel, -1, () -> {
                 SoundEffects.playSelect();
                 navigateToSubMenu(panel, rows,
@@ -6339,7 +6338,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // Row 4: Music Notification Access Permission - Izin Now Playing (dengan status)
         boolean npGranted = NowPlayingManager.isNotificationAccessGranted(this);
-        String npLabel = "Izin Now Playing : " + (npGranted ? "AKTIF" : "NONAKTIF");
+        String npLabel = "Izin Now Playing : " + (npGranted ? "Aktif" : "Nonaktif");
         addInputRow(rows, null, R.drawable.ic_music, npLabel, -1, () -> {
             SoundEffects.playSelect();
             closeMenuAndFocusApp();
@@ -6349,7 +6348,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // Row 5: Auto-Update (OTA)
         boolean isAuto = AppUpdateManager.isAutoUpdateEnabled(this);
-        String updateLabel = "Update OTA : " + (isAuto ? "ON" : "OFF");
+        String updateLabel = "Update OTA : " + (isAuto ? "On" : "Off");
         addInputRow(rows, null, R.drawable.ic_update, updateLabel, -1, () -> {
             SoundEffects.playSelect();
             navigateToSubMenu(panel, rows, () -> buildSettingsRows(panel, rows), () -> buildOtaSubMenu(panel, rows));
@@ -6406,11 +6405,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] rowOverrideHolder = new View[1];
         boolean isOv = HomeKeyService.isStockOverrideEnabled(this);
         rowOverrideHolder[0] = addInputRow(rows, null, R.drawable.ic_home_settings,
-                "Ganti Peluncur (Aksesibilitas) : " + (isOv ? "ON" : "OFF"), -1, () -> {
+                "Ganti Peluncur (Aksesibilitas) : " + (isOv ? "On" : "Off"), -1, () -> {
                     SoundEffects.playSelect();
                     boolean next = !HomeKeyService.isStockOverrideEnabled(MainActivity.this);
                     HomeKeyService.setStockOverrideEnabled(MainActivity.this, next);
-                    updateRowStatus(rowOverrideHolder[0], next ? "ON" : "OFF");
+                    updateRowStatus(rowOverrideHolder[0], next ? "On" : "Off");
                     if (next && !HomeKeyService.isAccessibilityEnabledInSystem(MainActivity.this)) {
                         closeMenuAndFocusApp();
                         try {
@@ -6442,12 +6441,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         final View[] rowAutoHolder = new View[1];
         boolean isAuto = AppUpdateManager.isAutoUpdateEnabled(this);
-        rowAutoHolder[0] = addInputRow(rows, null, R.drawable.ic_update, "Pembaruan Otomatis : " + (isAuto ? "ON" : "OFF"), -1, () -> {
+        rowAutoHolder[0] = addInputRow(rows, null, R.drawable.ic_update, "Pembaruan Otomatis : " + (isAuto ? "On" : "Off"), -1, () -> {
             SoundEffects.playSelect();
             boolean current = AppUpdateManager.isAutoUpdateEnabled(MainActivity.this);
             boolean next = !current;
             AppUpdateManager.setAutoUpdateEnabled(MainActivity.this, next);
-            updateRowStatus(rowAutoHolder[0], next ? "ON" : "OFF");
+            updateRowStatus(rowAutoHolder[0], next ? "On" : "Off");
         });
 
         addInputRow(rows, null, R.drawable.ic_update, "Periksa Pembaruan Sekarang", -1, () -> {
@@ -7064,7 +7063,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             rowTitle.setDuplicateParentStateEnabled(true);
             topRow.addView(rowTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            String badge = opt.badgeText != null ? opt.badgeText : (isActive ? "AKTIF" : null);
+            String badge = opt.badgeText != null ? opt.badgeText : (isActive ? "Aktif" : null);
             if (badge != null && !badge.isEmpty()) {
                 TextView activeTag = new TextView(ctx);
                 activeTag.setText(badge);
@@ -7189,7 +7188,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (int i = 0; i < soundKeys.length; i++) {
             final String chosenKey = soundKeys[i];
             boolean active = chosenKey.equalsIgnoreCase(currentTheme);
-            items.add(new ThemedDialogItem(soundOptions[i], null, active, active ? "AKTIF" : null, () -> {
+            items.add(new ThemedDialogItem(soundOptions[i], null, active, active ? "Aktif" : null, () -> {
                 SoundEffects.setTheme(MainActivity.this, chosenKey);
                 String displayName = SoundEffects.getThemeDisplayName(chosenKey);
                 if (SoundEffects.THEME_OFF.equalsIgnoreCase(chosenKey)) {
@@ -7887,7 +7886,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void updateStatusTag(TextView tag, boolean on) {
         boolean isNeu = ThemeManager.isNeumorphism(this);
         boolean isDark = ThemeManager.isDarkGlow(this);
-        tag.setText(on ? "ON" : "OFF");
+        tag.setText(on ? "On" : "Off");
         tag.setTextSize(12.5f);
         tag.setTypeface(getResources().getFont(R.font.outfit), Typeface.NORMAL);
         tag.setFontVariationSettings("'wght' 500");
@@ -8070,7 +8069,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 isAutoEnabled ? "✅ Update Otomatis Harian" : "⭕ Update Otomatis Harian",
                 isAutoEnabled ? ("Pemeriksaan otomatis aktif setiap hari pukul " + schedTime) : "Pemeriksaan pembaruan otomatis sedang dimatikan",
                 isAutoEnabled,
-                isAutoEnabled ? "AKTIF" : "NONAKTIF",
+                isAutoEnabled ? "Aktif" : "Nonaktif",
                 () -> {
                     boolean newState = !isAutoEnabled;
                     AppUpdateManager.setAutoUpdateEnabled(MainActivity.this, newState);
@@ -8128,7 +8127,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (int i = 0; i < rawTimes.length; i++) {
             final String chosen = rawTimes[i];
             boolean active = chosen.equalsIgnoreCase(current);
-            items.add(new ThemedDialogItem(times[i], null, active, active ? "AKTIF" : null, () -> {
+            items.add(new ThemedDialogItem(times[i], null, active, active ? "Aktif" : null, () -> {
                 AppUpdateManager.setAutoUpdateTime(MainActivity.this, chosen);
                 AppUpdateManager.setAutoUpdateEnabled(MainActivity.this, true);
                 showToast("Waktu Update Otomatis diatur ke: " + chosen);
@@ -9106,7 +9105,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     opt.title,
                     opt.subtitle,
                     isActive,
-                    isActive ? "AKTIF" : null,
+                    isActive ? "Aktif" : null,
                     () -> {
                         ThemeManager.setActiveTheme(MainActivity.this, opt.key);
                         applyHomeScreenTheme();
@@ -9182,7 +9181,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             boolean isActive = isAutoRow ? autoRotate
                     : (opt.key.equalsIgnoreCase(currentKey)
                     || (opt.key.equals("Indonesia") && (currentKey.startsWith("Indonesia") || currentKey.startsWith("Malaysia"))));
-            String badge = isAutoRow ? (autoRotate ? "AKTIF" : "NONAKTIF") : (isActive ? "AKTIF" : null);
+            String badge = isAutoRow ? (autoRotate ? "Aktif" : "Nonaktif") : (isActive ? "Aktif" : null);
             final String chosenKey = opt.key;
             items.add(new ThemedDialogItem(
                     opt.title,
@@ -9194,8 +9193,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                             boolean nextAuto = !autoRotate;
                             setWallpaperAutoRotateEnabled(nextAuto);
                             showToast(nextAuto
-                                    ? "Ganti wallpaper otomatis: AKTIF"
-                                    : "Ganti wallpaper otomatis: NONAKTIF (gambar dikunci)");
+                                    ? "Ganti wallpaper otomatis: Aktif"
+                                    : "Ganti wallpaper otomatis: Nonaktif (gambar dikunci)");
                             showWallpaperDialog();
                         } else if ("NEXT".equals(chosenKey)) {
                             if (wallpapers != null && !wallpapers.isEmpty()) {
@@ -10012,7 +10011,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 "🔄 Putar Semua Gambar (Mode Slideshow)",
                 "Tampilkan semua " + files.length + " foto secara bergantian",
                 !isSingleMode,
-                !isSingleMode ? "AKTIF" : null,
+                !isSingleMode ? "Aktif" : null,
                 this::onCustomWallpaperSlideshow
         ));
 
@@ -10258,6 +10257,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!screensaverActive && screensaverView != null) {
                 EqualizerWaveView eq = screensaverView.findViewById(R.id.nightstandEq);
                 if (eq != null) eq.setPlaying(false);
+                EqualizerWaveView ambEq = screensaverView.findViewById(R.id.nightstandAmbientEq);
+                if (ambEq != null) ambEq.setPlaying(false);
                 screensaverView.setVisibility(View.GONE);
             }
         }).start();

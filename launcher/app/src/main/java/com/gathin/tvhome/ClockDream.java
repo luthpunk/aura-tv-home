@@ -69,7 +69,7 @@ public class ClockDream extends DreamService {
     }
 
     public static String getTimeoutLabel(int minutes) {
-        if (minutes <= 0) return "OFF";
+        if (minutes <= 0) return "Off";
         if (minutes == 60) return "1 Jam";
         return minutes + " Menit";
     }
@@ -143,15 +143,19 @@ public class ClockDream extends DreamService {
         return bmp;
     }
 
-    private static void applyWallpaperBackdrop(Context context, View root, boolean isNightMode) {
+    private static boolean applyWallpaperBackdrop(Context context, View root) {
         ImageView wallImg = root.findViewById(R.id.nightstandWallpaper);
         View scrim = root.findViewById(R.id.nightstandScrim);
-        if (wallImg == null || scrim == null) return;
+        View centerContent = root.findViewById(R.id.nightstandContent);
+        View ambientLayer = root.findViewById(R.id.nightstandAmbientLayer);
+        if (wallImg == null || scrim == null) return false;
 
         if (!isWallpaperMode(context)) {
             wallImg.setVisibility(View.GONE);
             scrim.setVisibility(View.GONE);
-            return;
+            if (centerContent != null) centerContent.setVisibility(View.VISIBLE);
+            if (ambientLayer != null) ambientLayer.setVisibility(View.GONE);
+            return false;
         }
 
         final String path = context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
@@ -159,15 +163,26 @@ public class ClockDream extends DreamService {
         if (path == null || path.isEmpty()) {
             wallImg.setVisibility(View.GONE);
             scrim.setVisibility(View.GONE);
-            return;
+            if (centerContent != null) centerContent.setVisibility(View.VISIBLE);
+            if (ambientLayer != null) ambientLayer.setVisibility(View.GONE);
+            return false;
         }
 
-        scrim.setBackgroundColor(isNightMode ? 0xA6000000 : 0x73000000);
+        // Gentle top-to-bottom vignette: top edge softly dimmed for clock/Now Playing legibility,
+        // middle & bottom kept bright so family photos / 4K wallpapers shine clearly.
+        GradientDrawable scrimGrad = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x66000000, 0x10000000, 0x22000000}
+        );
+        scrim.setBackground(scrimGrad);
+        if (centerContent != null) centerContent.setVisibility(View.GONE);
+        if (ambientLayer != null) ambientLayer.setVisibility(View.VISIBLE);
+
         if (path.equals(sCachedWallPath) && sCachedWallBitmap != null && !sCachedWallBitmap.isRecycled()) {
             wallImg.setImageBitmap(sCachedWallBitmap);
             wallImg.setVisibility(View.VISIBLE);
             scrim.setVisibility(View.VISIBLE);
-            return;
+            return true;
         }
 
         final Context appCtx = context.getApplicationContext();
@@ -183,6 +198,7 @@ public class ClockDream extends DreamService {
                 });
             }
         }, "screensaver-wall-load").start();
+        return true;
     }
     private static final long MOVE_MS = 60_000L;
     private static final long DREAM_SLEEP_TIMEOUT_MS = 2L * 60 * 60 * 1000L; // 2 hours
@@ -253,6 +269,8 @@ public class ClockDream extends DreamService {
         if (rootView != null) {
             EqualizerWaveView eq = rootView.findViewById(R.id.nightstandEq);
             if (eq != null) eq.setPlaying(false);
+            EqualizerWaveView ambEq = rootView.findViewById(R.id.nightstandAmbientEq);
+            if (ambEq != null) ambEq.setPlaying(false);
         }
         super.onDreamingStopped();
     }
@@ -284,16 +302,21 @@ public class ClockDream extends DreamService {
     /** Updates the compact Now Playing capsule on the screensaver (shown only while music is actively playing). */
     public static void updateNowPlaying(Context context, View root) {
         if (context == null || root == null) return;
-        View pill = root.findViewById(R.id.nightstandNowPlaying);
-        if (pill == null) return;
-        EqualizerWaveView eq = root.findViewById(R.id.nightstandEq);
-        TextView text = root.findViewById(R.id.nightstandNowPlayingText);
+        View centerPill = root.findViewById(R.id.nightstandNowPlaying);
+        EqualizerWaveView centerEq = root.findViewById(R.id.nightstandEq);
+        TextView centerText = root.findViewById(R.id.nightstandNowPlayingText);
+
+        View ambPill = root.findViewById(R.id.nightstandAmbientNowPlaying);
+        EqualizerWaveView ambEq = root.findViewById(R.id.nightstandAmbientEq);
+        TextView ambText = root.findViewById(R.id.nightstandAmbientNowPlayingText);
 
         NowPlayingManager.MediaInfo info = NowPlayingManager.getCurrentInfo();
         boolean playing = (info != null && info.isPlaying);
         if (!playing) {
-            if (eq != null) eq.setPlaying(false);
-            pill.setVisibility(View.GONE);
+            if (centerEq != null) centerEq.setPlaying(false);
+            if (centerPill != null) centerPill.setVisibility(View.GONE);
+            if (ambEq != null) ambEq.setPlaying(false);
+            if (ambPill != null) ambPill.setVisibility(View.GONE);
             return;
         }
 
@@ -310,9 +333,24 @@ public class ClockDream extends DreamService {
         } else {
             label = "Sedang Diputar";
         }
-        if (text != null) text.setText(label);
-        if (eq != null) eq.setPlaying(true);
-        pill.setVisibility(View.VISIBLE);
+
+        boolean ambient = isWallpaperMode(context)
+                && context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_ACTIVE_WALLPAPER_PATH, null) != null;
+
+        if (ambient) {
+            if (centerEq != null) centerEq.setPlaying(false);
+            if (centerPill != null) centerPill.setVisibility(View.GONE);
+            if (ambText != null) ambText.setText(label);
+            if (ambEq != null) ambEq.setPlaying(true);
+            if (ambPill != null) ambPill.setVisibility(View.VISIBLE);
+        } else {
+            if (ambEq != null) ambEq.setPlaying(false);
+            if (ambPill != null) ambPill.setVisibility(View.GONE);
+            if (centerText != null) centerText.setText(label);
+            if (centerEq != null) centerEq.setPlaying(true);
+            if (centerPill != null) centerPill.setVisibility(View.VISIBLE);
+        }
     }
 
     /**
@@ -341,12 +379,31 @@ public class ClockDream extends DreamService {
         TextView npText = root.findViewById(R.id.nightstandNowPlayingText);
         TextView hint = root.findViewById(R.id.nightstandHint);
 
-        // Always pitch-black OLED canvas (#FF000000) base; optional active wallpaper layer sits above it when enabled.
+        // Always pitch-black OLED canvas (#FF000000) base; optional active wallpaper layer switches to ambient frame layout.
         root.setBackgroundColor(0xFF000000);
-        Calendar calNow = Calendar.getInstance();
-        int curHour = calNow.get(Calendar.HOUR_OF_DAY);
-        boolean nightScrim = (!isNeu && !isDarkGlow && (curHour >= 22 || curHour < 6));
-        applyWallpaperBackdrop(context, root, nightScrim);
+        boolean ambientActive = applyWallpaperBackdrop(context, root);
+        if (ambientActive) {
+            View ambPill = root.findViewById(R.id.nightstandAmbientNowPlaying);
+            EqualizerWaveView ambEq = root.findViewById(R.id.nightstandAmbientEq);
+            if (ambPill != null) {
+                GradientDrawable ambBg = new GradientDrawable();
+                ambBg.setCornerRadius(18 * density);
+                if (isDarkGlow) {
+                    ambBg.setColor(0xB3080C16);
+                    ambBg.setStroke(Math.max(1, Math.round(1.1f * density)), 0x8000F0FF);
+                } else if (isNeu) {
+                    ambBg.setColor(0xB3171A22);
+                    ambBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x6693C5FD);
+                } else {
+                    ambBg.setColor(0x4D000000);
+                    ambBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x55FFFFFF);
+                }
+                ambPill.setBackground(ambBg);
+            }
+            if (ambEq != null) {
+                ambEq.setWaveColor(isDarkGlow ? 0xFF00F0FF : (isNeu ? 0xFF93C5FD : 0xFFFFFFFF));
+            }
+        }
 
         if (isNeu) {
             // Power-saving dark Soft UI plaque over pitch-black OLED canvas (safe for both Neu Light & Neu Dark)

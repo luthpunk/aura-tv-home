@@ -34,6 +34,41 @@
         android:padding="28dp"
         android:orientation="vertical">
 
+        <!-- Compact Now Playing Capsule ABOVE Clock (Hitam Pekat mode, shown only while music plays) -->
+        <LinearLayout
+            android:id="@+id/nightstandNowPlaying"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp"
+            android:visibility="gone">
+
+            <com.gathin.tvhome.EqualizerWaveView
+                android:id="@+id/nightstandEq"
+                android:layout_width="16dp"
+                android:layout_height="13dp" />
+
+            <TextView
+                android:id="@+id/nightstandNowPlayingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/outfit"
+                android:fontVariationSettings="'wght' 500"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.02"
+                android:maxWidth="280dp"
+                android:singleLine="true"
+                android:textColor="#E6FFFFFF"
+                android:textSize="13.5sp" />
+        </LinearLayout>
+
         <!-- StandBy Clock Display Card -->
         <LinearLayout
             android:id="@+id/nightstandClockCard"
@@ -146,41 +181,6 @@
             android:includeFontPadding="false"
             android:visibility="gone" />
 
-        <!-- Compact Now Playing Capsule (shown only while music is actively playing) -->
-        <LinearLayout
-            android:id="@+id/nightstandNowPlaying"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="18dp"
-            android:paddingTop="7dp"
-            android:paddingBottom="7dp"
-            android:visibility="gone">
-
-            <com.gathin.tvhome.EqualizerWaveView
-                android:id="@+id/nightstandEq"
-                android:layout_width="16dp"
-                android:layout_height="13dp" />
-
-            <TextView
-                android:id="@+id/nightstandNowPlayingText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:ellipsize="end"
-                android:fontFamily="@font/outfit"
-                android:fontVariationSettings="'wght' 500"
-                android:includeFontPadding="false"
-                android:letterSpacing="0.02"
-                android:maxWidth="280dp"
-                android:singleLine="true"
-                android:textColor="#E6FFFFFF"
-                android:textSize="13.5sp" />
-        </LinearLayout>
-
         <!-- Dim return hint -->
         <TextView
             android:id="@+id/nightstandHint"
@@ -194,4 +194,116 @@
             android:letterSpacing="0.06"
             android:includeFontPadding="false" />
     </LinearLayout>
+
+    <!-- Ambient Photo Frame Layer (Wallpaper Aktif mode: Left = Clock & Date, Right = Now Playing) -->
+    <FrameLayout
+        android:id="@+id/nightstandAmbientLayer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <!-- Top-Left: Compact Clock & Date -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="48dp"
+            android:layout_marginTop="34dp"
+            android:orientation="vertical">
+
+            <TextClock
+                android:id="@+id/nightstandAmbientClock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/outfit"
+                android:fontVariationSettings="'wght' 500"
+                android:format12Hour="HH:mm"
+                android:format24Hour="HH:mm"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="8"
+                android:textColor="#FFFFFFFF"
+                android:textSize="46sp" />
+
+            <TextClock
+                android:id="@+id/nightstandAmbientDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/outfit"
+                android:fontVariationSettings="'wght' 500"
+                android:format12Hour="EEEE, d MMMM yyyy"
+                android:format24Hour="EEEE, d MMMM yyyy"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.03"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="6"
+                android:textColor="#E6FFFFFF"
+                android:textSize="13.5sp" />
+        </LinearLayout>
+
+        <!-- Top-Right: Compact Now Playing Capsule (shown only while music plays) -->
+        <LinearLayout
+            android:id="@+id/nightstandAmbientNowPlaying"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_marginEnd="48dp"
+            android:layout_marginTop="38dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp"
+            android:visibility="gone">
+
+            <com.gathin.tvhome.EqualizerWaveView
+                android:id="@+id/nightstandAmbientEq"
+                android:layout_width="15dp"
+                android:layout_height="12dp" />
+
+            <TextView
+                android:id="@+id/nightstandAmbientNowPlayingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/outfit"
+                android:fontVariationSettings="'wght' 500"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.02"
+                android:maxWidth="250dp"
+                android:shadowColor="#99000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:singleLine="true"
+                android:textColor="#F2FFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Subtle bottom hint -->
+        <TextView
+            android:id="@+id/nightstandAmbientHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="20dp"
+            android:fontFamily="@font/outfit"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.06"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="Tekan tombol apa saja untuk kembali"
+            android:textColor="#59FFFFFF"
+            android:textSize="11sp" />
+    </FrameLayout>
 </FrameLayout>
