@@ -4869,8 +4869,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 hideShelf();
                 if (glider != null) glider.hide();
                 if (footballMiniScroll != null) {
-                    int targetX = Math.max(0, v.getLeft());
-                    footballMiniScroll.smoothScrollTo(targetX, 0);
+                    final int stepPx = cardW + gapPx;
+                    final int viewW = cardW * 2 + gapPx;
+                    final int curX = footballMiniScroll.getScrollX();
+                    final int cardLeft = idx * stepPx;
+                    final int cardRight = cardLeft + cardW;
+                    final int targetX;
+                    if (cardLeft < curX) {
+                        targetX = cardLeft;
+                    } else if (cardRight > curX + viewW) {
+                        targetX = Math.max(0, cardRight - viewW);
+                    } else {
+                        targetX = curX;
+                    }
+                    footballMiniScroll.post(() -> {
+                        if (footballMiniScroll != null) {
+                            footballMiniScroll.smoothScrollTo(targetX, 0);
+                        }
+                    });
                 }
             }
         });
