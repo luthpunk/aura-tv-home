@@ -212,8 +212,9 @@ public class ClockDream extends DreamService {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            NowPlayingManager.updateCurrentMedia(ClockDream.this);
             NowPlayingManager.MediaInfo media = NowPlayingManager.getCurrentInfo();
-            boolean musicPlaying = (media != null && media.isPlaying);
+            boolean musicPlaying = isRealMediaPlaying(media);
             if (dreamStartTime > 0 && !musicPlaying && android.os.SystemClock.elapsedRealtime() - dreamStartTime >= DREAM_SLEEP_TIMEOUT_MS) {
                 Log.i(TAG, "Screensaver ran for 2 hours: turning off TV display");
                 HomeKeyService.sleepScreen();
@@ -299,9 +300,17 @@ public class ClockDream extends DreamService {
         applyThemeStyle(this, rootView);
     }
 
-    /** Updates the compact Now Playing capsule on the screensaver (shown only while music is actively playing). */
+    private static boolean isRealMediaPlaying(NowPlayingManager.MediaInfo info) {
+        return info != null
+                && info.isPlaying
+                && info.packageName != null
+                && !info.packageName.trim().isEmpty();
+    }
+
+    /** Updates the compact Now Playing capsule on the screensaver (shown only while real media is actively playing). */
     public static void updateNowPlaying(Context context, View root) {
         if (context == null || root == null) return;
+        NowPlayingManager.updateCurrentMedia(context);
         View centerPill = root.findViewById(R.id.nightstandNowPlaying);
         EqualizerWaveView centerEq = root.findViewById(R.id.nightstandEq);
         TextView centerText = root.findViewById(R.id.nightstandNowPlayingText);
@@ -311,7 +320,7 @@ public class ClockDream extends DreamService {
         TextView ambText = root.findViewById(R.id.nightstandAmbientNowPlayingText);
 
         NowPlayingManager.MediaInfo info = NowPlayingManager.getCurrentInfo();
-        boolean playing = (info != null && info.isPlaying);
+        boolean playing = isRealMediaPlaying(info);
         if (!playing) {
             if (centerEq != null) centerEq.setPlaying(false);
             if (centerPill != null) centerPill.setVisibility(View.GONE);

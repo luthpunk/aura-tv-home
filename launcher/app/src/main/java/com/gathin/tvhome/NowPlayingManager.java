@@ -664,14 +664,14 @@ public final class NowPlayingManager {
                         lastValidMediaInfo.albumArtUri
                 );
             } else if (activeController == null && title.isEmpty()) {
-                AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                boolean granted = isNotificationAccessGranted(context);
+                AudioManager am = !granted ? (AudioManager) context.getSystemService(Context.AUDIO_SERVICE) : null;
                 boolean isMusic = am != null && am.isMusicActive();
-                if (isMusic) {
-                    boolean granted = isNotificationAccessGranted(context);
+                if (!granted && isMusic) {
                     currentInfo = new MediaInfo(
                             true,
                             "Musik Diputar",
-                            granted ? "Sedang memutar audio" : "Klik aktifkan izin lagu",
+                            "Klik aktifkan izin lagu",
                             "",
                             "Media Player",
                             null,
