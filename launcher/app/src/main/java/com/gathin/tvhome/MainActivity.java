@@ -734,6 +734,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (footballCardView != null) {
             footballTopCard = findViewById(R.id.footballTopCard);
             footballMiniScroll = findViewById(R.id.footballMiniScroll);
+            if (footballMiniScroll != null) {
+                footballMiniScroll.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);
+                footballMiniScroll.setClipToOutline(true);
+            }
             footballMiniRow = findViewById(R.id.footballMiniRow);
             footballLiveCaption = findViewById(R.id.footballLiveCaption);
             footballTopStatus = findViewById(R.id.footballTopStatus);
