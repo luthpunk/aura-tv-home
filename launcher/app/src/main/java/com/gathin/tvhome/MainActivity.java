@@ -6481,9 +6481,57 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         } catch (Exception ignored) {}
         LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        int padV = Math.round(7 * density);
-        brandTitle.setPadding(Math.round(12 * density), padV, Math.round(12 * density), padV);
+        brandTitle.setPadding(Math.round(12 * density), Math.round(7 * density), Math.round(12 * density), Math.round(2 * density));
         rows.addView(brandTitle, brandLp);
+
+        // Baris kecil Komunitas & Traktir : [logo Telegram] @auratvhome
+        LinearLayout communityRow = new LinearLayout(this);
+        communityRow.setOrientation(LinearLayout.HORIZONTAL);
+        communityRow.setGravity(Gravity.CENTER);
+        communityRow.setFocusable(false);
+        communityRow.setClickable(false);
+        communityRow.setPadding(Math.round(12 * density), Math.round(1 * density), Math.round(12 * density), Math.round(7 * density));
+
+        boolean isDarkInfo = ThemeManager.isDarkGlow(this);
+        int subInfoColor = isNeu ? ThemeManager.neu(0xFF4A5360) : 0xCCFFFFFF;
+        int handleColor = isNeu ? ThemeManager.neu(0xFF1E3A8A) : (isDarkInfo ? 0xFF00F0FF : 0xFFFFFFFF);
+
+        TextView commPrefix = new TextView(this);
+        commPrefix.setText("Komunitas & Traktir : ");
+        commPrefix.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        commPrefix.setTextColor(subInfoColor);
+        commPrefix.setSingleLine(true);
+        if (isNeu) commPrefix.setShadowLayer(0, 0, 0, 0);
+        else commPrefix.setShadowLayer(2f, 0, 1f, 0x80000000);
+        try {
+            applyOutfitWeight(commPrefix, getResources().getFont(R.font.outfit), 500);
+        } catch (Exception ignored) {}
+        communityRow.addView(commPrefix);
+
+        ImageView tgIcon = new ImageView(this);
+        tgIcon.setImageResource(R.drawable.ic_telegram);
+        int tgSize = Math.round(14 * density);
+        LinearLayout.LayoutParams tgLp = new LinearLayout.LayoutParams(tgSize, tgSize);
+        tgLp.setMarginStart(Math.round(2 * density));
+        tgLp.setMarginEnd(Math.round(4 * density));
+        communityRow.addView(tgIcon, tgLp);
+
+        TextView commHandle = new TextView(this);
+        commHandle.setText("@auratvhome");
+        commHandle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        commHandle.setTextColor(handleColor);
+        commHandle.setSingleLine(true);
+        if (isNeu) commHandle.setShadowLayer(0, 0, 0, 0);
+        else commHandle.setShadowLayer(2f, 0, 1f, 0x80000000);
+        try {
+            applyOutfitWeight(commHandle, getResources().getFont(R.font.outfit), 600);
+        } catch (Exception ignored) {}
+        communityRow.addView(commHandle);
+
+        rows.addView(communityRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        addSeparator(rows);
 
         long totalMem = 0;
         long usedMem = 0;
