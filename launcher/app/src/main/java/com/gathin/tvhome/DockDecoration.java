@@ -106,12 +106,14 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     @Override
     public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
         boolean any = false;
+        int firstCardW = 0;
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
             int pos = parent.getChildAdapterPosition(child);
             if (pos < 0 || pos >= dockSize) continue;
             View card = child.findViewById(R.id.card);
             if (card == null) continue;
+            if (firstCardW == 0) firstCardW = card.getWidth();
             float l = child.getLeft() + card.getLeft();
             float t = child.getTop() + card.getTop() + child.getTranslationY();
             float r = l + card.getWidth();
@@ -136,7 +138,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         float pad = 14 * density;
         rect.inset(-pad, -pad);
         area.set(rect);
-        float radius = 26 * density;
+        float radius = (firstCardW > 0 ? AppAdapter.cornerRadius(firstCardW, density) : 12f * density) + pad;
 
         if (isDark) {
             // Dark Glow: Deep OLED black dock tray with cyber cyan subtle rim

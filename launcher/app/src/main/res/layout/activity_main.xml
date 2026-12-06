@@ -438,7 +438,7 @@
                     android:format12Hour="HH:mm"
                     android:format24Hour="HH:mm"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="46sp"
+                    android:textSize="51sp"
                     android:fontFamily="@font/outfit"
                     android:fontVariationSettings="'wght' 500"
                     android:letterSpacing="-0.03"
@@ -453,7 +453,7 @@
                     android:id="@+id/dateBlock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="9dp"
                     android:orientation="vertical">
 
                     <!-- Atas: AM/PM (e.g. PG / PTG / MLM) -->
@@ -463,7 +463,7 @@
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
                         android:textColor="#FFFFFFFF"
-                        android:textSize="12sp"
+                        android:textSize="12.5sp"
                         android:fontFamily="@font/outfit"
                         android:fontVariationSettings="'wght' 600"
                         android:letterSpacing="0.06"
@@ -478,10 +478,10 @@
                         android:id="@+id/date"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="2.5dp"
                         android:includeFontPadding="false"
                         android:textColor="#E6FFFFFF"
-                        android:textSize="12sp"
+                        android:textSize="12.5sp"
                         android:fontFamily="@font/outfit"
                         android:fontVariationSettings="'wght' 600"
                         android:letterSpacing="0.06"
@@ -899,11 +899,11 @@
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
-                <!-- Dynamic Now Playing Pill: Compact Centered Capsule (200dp x 38dp) -->
+                <!-- Dynamic Now Playing Pill: Midpoint Centered Capsule (200dp x 40dp) -->
                 <LinearLayout
                     android:id="@+id/nowPlayingCard"
                     android:layout_width="200dp"
-                    android:layout_height="38dp"
+                    android:layout_height="40dp"
                     android:layout_gravity="center"
                     android:visibility="gone"
                     android:gravity="center_vertical"
@@ -912,14 +912,14 @@
                     android:clickable="true"
                     android:clipChildren="false"
                     android:clipToPadding="false"
-                    android:paddingStart="6dp"
+                    android:paddingStart="6.5dp"
                     android:paddingEnd="9dp">
 
                     <!-- Album Art / Thumbnail -->
                     <ImageView
                         android:id="@+id/cardAlbumArt"
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
+                        android:layout_width="27dp"
+                        android:layout_height="27dp"
                         android:scaleType="centerCrop"
                         android:src="@drawable/ic_music"
                         android:focusable="false"
@@ -989,11 +989,11 @@
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
-                <!-- Unified Single-Pill 5-Icon Control Bar (height 38dp) -->
+                <!-- Unified Single-Pill 5-Icon Control Bar (height 40dp, concentric 20dp outer / 17dp inner) -->
                 <LinearLayout
                     android:id="@+id/topButtons"
                     android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_height="40dp"
                     android:layout_gravity="center_vertical|end"
                     android:paddingStart="3dp"
                     android:paddingEnd="3dp"

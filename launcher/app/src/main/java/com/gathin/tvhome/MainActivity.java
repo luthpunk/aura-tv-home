@@ -1064,6 +1064,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         // The grid only shows the shape on the tray.
         glider.addCompanion(grid, dockTray.area);
+        View topBarContainer = findViewById(R.id.topButtons);
+        if (topBarContainer != null) glider.addCompanion(topBarContainer);
         applyHomeScreenTheme();
         for (int id : new int[]{R.id.btnInputs, R.id.btnWifi, R.id.btnAssistant, R.id.btnCandyBox, R.id.btnSettings, R.id.nowPlayingCard}) {
             View pill = findViewById(id);
@@ -2503,8 +2505,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void applyTopMenuTheme() {
         int[] topPillIds = new int[]{R.id.btnInputs, R.id.btnWifi, R.id.btnAssistant, R.id.btnCandyBox, R.id.btnSettings};
-        float outerRadius = 19f * density;
-        float innerRadius = 16f * density;
+        float outerRadius = 20f * density;
+        float innerRadius = 17f * density;
         boolean isDark = ThemeManager.isDarkGlow(this);
         boolean isNeu = ThemeManager.isNeumorphism(this);
 
@@ -2519,7 +2521,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             } else if (isNeu) {
                 topPillContainer.setBackground(new NeumorphicDrawable(outerRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
             } else {
-                topPillContainer.setBackground(new GlassDrawable(topPillContainer, outerRadius, density, null));
+                topPillContainer.setBackground(new GlassDrawable(topPillContainer, outerRadius, density, glider, 1f, true));
                 Backdrop.watch(topPillContainer);
             }
         }
@@ -2916,7 +2918,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // Dynamic Now Playing Pill Theme Styling (Apple TV Style: Single Focus Glanceable Pill)
         if (nowPlayingCard != null) {
-            float pillRadius = 19f * density;
+            float pillRadius = 20f * density;
             if (isNeu) {
                 StateListDrawable cardSld = new StateListDrawable();
                 cardSld.addState(new int[]{android.R.attr.state_focused},
@@ -3004,15 +3006,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         alignCard.set(0, 0, card.getWidth(), card.getHeight());
         root.offsetDescendantRectToMyCoords(card, alignCard);
         final int lastCardRight = alignCard.right;
+        final int dockTrayRight = lastCardRight + Math.round(14f * density);
         alignButton.set(0, 0, topRow.getWidth(), topRow.getHeight());
         root.offsetDescendantRectToMyCoords(topRow, alignButton);
-        float shift = lastCardRight - alignButton.right;
+        float shift = dockTrayRight - alignButton.right;
         if (Math.abs(topRow.getTranslationX() - shift) >= 1f) topRow.setTranslationX(shift);
 
         if (footballCardView != null && footballCardView.getVisibility() == View.VISIBLE && footballCardView.getWidth() > 0) {
             alignButton.set(0, 0, footballCardView.getWidth(), footballCardView.getHeight());
             root.offsetDescendantRectToMyCoords(footballCardView, alignButton);
-            float fShift = lastCardRight - alignButton.right;
+            float fShift = dockTrayRight - alignButton.right;
             if (Math.abs(footballCardView.getTranslationX() - fShift) >= 1f) {
                 footballCardView.setTranslationX(fShift);
             }
@@ -3020,7 +3023,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (footballPillMinimalView != null && footballPillMinimalView.getVisibility() == View.VISIBLE && footballPillMinimalView.getWidth() > 0) {
             alignButton.set(0, 0, footballPillMinimalView.getWidth(), footballPillMinimalView.getHeight());
             root.offsetDescendantRectToMyCoords(footballPillMinimalView, alignButton);
-            float fShift = lastCardRight - alignButton.right;
+            float fShift = dockTrayRight - alignButton.right;
             if (Math.abs(footballPillMinimalView.getTranslationX() - fShift) >= 1f) {
                 footballPillMinimalView.setTranslationX(fShift);
             }
