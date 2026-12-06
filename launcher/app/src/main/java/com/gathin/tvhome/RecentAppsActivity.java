@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -42,6 +43,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         }
     }
 
+    private View ramPill;
     private TextView tvRamText;
     private ProgressBar pbRam;
     private RecyclerView rvRecentApps;
@@ -60,6 +62,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
         setContentView(R.layout.activity_recent_apps);
 
+        ramPill = findViewById(R.id.ramPill);
         tvRamText = findViewById(R.id.tvRamText);
         pbRam = findViewById(R.id.pbRam);
         rvRecentApps = findViewById(R.id.rvRecentApps);
@@ -110,6 +113,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         rvRecentApps.setItemAnimator(null);
         rvRecentApps.setAdapter(adapter);
 
+        applyRamPillTheme();
         updateRamStats();
         loadRecentApps();
         if (getIntent() != null && ACTION_CLOSE_ALL.equals(getIntent().getAction())) {
@@ -121,6 +125,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
     protected void onResume() {
         super.onResume();
         sForegroundInstance = this;
+        applyRamPillTheme();
         updateRamStats();
         loadRecentApps();
     }
@@ -133,6 +138,7 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
             onCloseAllClicked();
             return;
         }
+        applyRamPillTheme();
         updateRamStats();
         loadRecentApps();
     }
@@ -150,6 +156,31 @@ public class RecentAppsActivity extends Activity implements RecentAppsAdapter.On
         super.onDestroy();
         if (sForegroundInstance == this) {
             sForegroundInstance = null;
+        }
+    }
+
+    private void applyRamPillTheme() {
+        if (ramPill == null) return;
+        ThemeManager.getActiveTheme(this);
+        boolean isDark = ThemeManager.isDarkGlow(this);
+        boolean isNeu = ThemeManager.isNeumorphism(this);
+        boolean isNeuDark = ThemeManager.isNeumorphismDark(this);
+        float r = 20f * density;
+        if (isDark) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xEE08090D);
+            bg.setCornerRadius(r);
+            bg.setStroke(Math.max(1, Math.round(1.25f * density)), 0x8000F0FF);
+            ramPill.setBackground(bg);
+        } else if (isNeu) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(isNeuDark ? 0xE6171A22 : 0xE61E2430);
+            bg.setCornerRadius(r);
+            bg.setStroke(Math.max(1, Math.round(1.25f * density)), isNeuDark ? 0x8093C5FD : 0x8060A5FA);
+            ramPill.setBackground(bg);
+        } else {
+            ramPill.setBackground(new GlassDrawable(ramPill, r, density, null, 0.6f));
+            Backdrop.watch(ramPill);
         }
     }
 

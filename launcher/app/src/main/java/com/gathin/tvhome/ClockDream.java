@@ -1,14 +1,25 @@
 package com.gathin.tvhome;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.media.MediaMetadataRetriever;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.dreams.DreamService;
 import android.util.Log;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.Calendar;
 import java.util.Random;
 
@@ -28,6 +39,151 @@ import java.util.Random;
 public class ClockDream extends DreamService {
 
     private static final String TAG = "TvHome.ClockDream";
+    private static final String WALL_PREFS = "wallpaper_prefs";
+    private static final String KEY_SCREENSAVER_WALLPAPER = "screensaver_wallpaper_mode";
+    private static final String KEY_SCREENSAVER_TIMEOUT_MIN = "screensaver_timeout_min";
+    private static final String KEY_ACTIVE_WALLPAPER_PATH = "active_wallpaper_path";
+    private static volatile String sCachedWallPath = null;
+    private static volatile Bitmap sCachedWallBitmap = null;
+
+    public static int getTimeoutMinutes(Context context) {
+        if (context == null) return 10;
+        return context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_SCREENSAVER_TIMEOUT_MIN, 10);
+    }
+
+    public static void setTimeoutMinutes(Context context, int minutes) {
+        if (context == null) return;
+        context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_SCREENSAVER_TIMEOUT_MIN, minutes)
+                .apply();
+    }
+
+    public static int nextTimeoutMinutes(int current) {
+        if (current <= 0) return 10;
+        if (current < 20) return 20;
+        if (current < 30) return 30;
+        if (current < 60) return 60;
+        return 0;
+    }
+
+    public static String getTimeoutLabel(int minutes) {
+        if (minutes <= 0) return "OFF";
+        if (minutes == 60) return "1 Jam";
+        return minutes + " Menit";
+    }
+
+    public static boolean isWallpaperMode(Context context) {
+        if (context == null) return false;
+        return context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_SCREENSAVER_WALLPAPER, false);
+    }
+
+    public static void setWallpaperMode(Context context, boolean enabled) {
+        if (context == null) return;
+        context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_SCREENSAVER_WALLPAPER, enabled)
+                .apply();
+    }
+
+    public static void saveActiveWallpaperPath(Context context, String path) {
+        if (context == null || path == null || path.isEmpty()) return;
+        context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_ACTIVE_WALLPAPER_PATH, path)
+                .apply();
+        if (!path.equals(sCachedWallPath)) {
+            sCachedWallPath = null;
+            sCachedWallBitmap = null;
+        }
+    }
+
+    private static Bitmap loadWallpaperBitmap(Context context, String path) {
+        if (path == null || path.isEmpty()) return null;
+        if (path.equals(sCachedWallPath) && sCachedWallBitmap != null && !sCachedWallBitmap.isRecycled()) {
+            return sCachedWallBitmap;
+        }
+        File f = new File(path);
+        if (!f.exists() || f.length() == 0) return null;
+        Bitmap bmp = null;
+        try {
+            if (path.toLowerCase(java.util.Locale.ROOT).endsWith(".mp4")) {
+                MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+                try {
+                    mmr.setDataSource(path);
+                    bmp = mmr.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                    if (bmp == null) bmp = mmr.getFrameAtTime(0L);
+                } finally {
+                    try { mmr.release(); } catch (Exception ignored) {}
+                }
+            } else {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(path, bounds);
+                int reqW = context.getResources().getDisplayMetrics().widthPixels;
+                int reqH = context.getResources().getDisplayMetrics().heightPixels;
+                int inSample = 1;
+                while (bounds.outWidth / inSample > reqW && bounds.outHeight / inSample > reqH) {
+                    inSample *= 2;
+                }
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inSampleSize = Math.max(1, inSample);
+                opts.inPreferredConfig = Bitmap.Config.RGB_565;
+                bmp = BitmapFactory.decodeFile(path, opts);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to load screensaver wallpaper: " + t.getMessage());
+        }
+        if (bmp != null) {
+            sCachedWallPath = path;
+            sCachedWallBitmap = bmp;
+        }
+        return bmp;
+    }
+
+    private static void applyWallpaperBackdrop(Context context, View root, boolean isNightMode) {
+        ImageView wallImg = root.findViewById(R.id.nightstandWallpaper);
+        View scrim = root.findViewById(R.id.nightstandScrim);
+        if (wallImg == null || scrim == null) return;
+
+        if (!isWallpaperMode(context)) {
+            wallImg.setVisibility(View.GONE);
+            scrim.setVisibility(View.GONE);
+            return;
+        }
+
+        final String path = context.getSharedPreferences(WALL_PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_ACTIVE_WALLPAPER_PATH, null);
+        if (path == null || path.isEmpty()) {
+            wallImg.setVisibility(View.GONE);
+            scrim.setVisibility(View.GONE);
+            return;
+        }
+
+        scrim.setBackgroundColor(isNightMode ? 0xA6000000 : 0x73000000);
+        if (path.equals(sCachedWallPath) && sCachedWallBitmap != null && !sCachedWallBitmap.isRecycled()) {
+            wallImg.setImageBitmap(sCachedWallBitmap);
+            wallImg.setVisibility(View.VISIBLE);
+            scrim.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        final Context appCtx = context.getApplicationContext();
+        new Thread(() -> {
+            Bitmap bmp = loadWallpaperBitmap(appCtx, path);
+            if (bmp != null) {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (isWallpaperMode(appCtx)) {
+                        wallImg.setImageBitmap(bmp);
+                        wallImg.setVisibility(View.VISIBLE);
+                        scrim.setVisibility(View.VISIBLE);
+                    }
+                });
+            }
+        }, "screensaver-wall-load").start();
+    }
     private static final long MOVE_MS = 60_000L;
     private static final long DREAM_SLEEP_TIMEOUT_MS = 2L * 60 * 60 * 1000L; // 2 hours
 
@@ -40,7 +196,9 @@ public class ClockDream extends DreamService {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            if (dreamStartTime > 0 && android.os.SystemClock.elapsedRealtime() - dreamStartTime >= DREAM_SLEEP_TIMEOUT_MS) {
+            NowPlayingManager.MediaInfo media = NowPlayingManager.getCurrentInfo();
+            boolean musicPlaying = (media != null && media.isPlaying);
+            if (dreamStartTime > 0 && !musicPlaying && android.os.SystemClock.elapsedRealtime() - dreamStartTime >= DREAM_SLEEP_TIMEOUT_MS) {
                 Log.i(TAG, "Screensaver ran for 2 hours: turning off TV display");
                 HomeKeyService.sleepScreen();
                 try {
@@ -92,6 +250,10 @@ public class ClockDream extends DreamService {
     public void onDreamingStopped() {
         dreamStartTime = 0;
         handler.removeCallbacks(tick);
+        if (rootView != null) {
+            EqualizerWaveView eq = rootView.findViewById(R.id.nightstandEq);
+            if (eq != null) eq.setPlaying(false);
+        }
         super.onDreamingStopped();
     }
 
@@ -115,7 +277,42 @@ public class ClockDream extends DreamService {
             prayer.setText("🕌 " + PrayerTimes.getNextPrayerSummary(this));
         }
 
+        updateNowPlaying(this, rootView);
         applyThemeStyle(this, rootView);
+    }
+
+    /** Updates the compact Now Playing capsule on the screensaver (shown only while music is actively playing). */
+    public static void updateNowPlaying(Context context, View root) {
+        if (context == null || root == null) return;
+        View pill = root.findViewById(R.id.nightstandNowPlaying);
+        if (pill == null) return;
+        EqualizerWaveView eq = root.findViewById(R.id.nightstandEq);
+        TextView text = root.findViewById(R.id.nightstandNowPlayingText);
+
+        NowPlayingManager.MediaInfo info = NowPlayingManager.getCurrentInfo();
+        boolean playing = (info != null && info.isPlaying);
+        if (!playing) {
+            if (eq != null) eq.setPlaying(false);
+            pill.setVisibility(View.GONE);
+            return;
+        }
+
+        String title = info.title != null ? info.title.trim() : "";
+        String artist = info.artist != null ? info.artist.trim() : "";
+        String app = info.appName != null ? info.appName.trim() : "";
+        String label;
+        if (!title.isEmpty() && !artist.isEmpty()) {
+            label = title + "  •  " + artist;
+        } else if (!title.isEmpty()) {
+            label = title;
+        } else if (!app.isEmpty()) {
+            label = app;
+        } else {
+            label = "Sedang Diputar";
+        }
+        if (text != null) text.setText(label);
+        if (eq != null) eq.setPlaying(true);
+        pill.setVisibility(View.VISIBLE);
     }
 
     /**
@@ -139,46 +336,95 @@ public class ClockDream extends DreamService {
         TextView date = root.findViewById(R.id.nightstandDate);
         TextView hijri = root.findViewById(R.id.nightstandHijri);
         TextView prayer = root.findViewById(R.id.nightstandPrayer);
+        View npPill = root.findViewById(R.id.nightstandNowPlaying);
+        EqualizerWaveView npEq = root.findViewById(R.id.nightstandEq);
+        TextView npText = root.findViewById(R.id.nightstandNowPlayingText);
         TextView hint = root.findViewById(R.id.nightstandHint);
 
-        if (isNeu) {
-            // Neumorphism Light (#C8C8C8) or Neumorphism Dark (#171A22)
-            root.setBackgroundColor(isNeuDark ? 0xFF171A22 : 0xFFC8C8C8);
+        // Always pitch-black OLED canvas (#FF000000) base; optional active wallpaper layer sits above it when enabled.
+        root.setBackgroundColor(0xFF000000);
+        Calendar calNow = Calendar.getInstance();
+        int curHour = calNow.get(Calendar.HOUR_OF_DAY);
+        boolean nightScrim = (!isNeu && !isDarkGlow && (curHour >= 22 || curHour < 6));
+        applyWallpaperBackdrop(context, root, nightScrim);
 
+        if (isNeu) {
+            // Power-saving dark Soft UI plaque over pitch-black OLED canvas (safe for both Neu Light & Neu Dark)
             if (clockCard != null) {
-                clockCard.setBackground(new NeumorphicDrawable(34 * density, density, NeumorphicDrawable.MODE_EXTRUDED, true));
+                if (isNeuDark) {
+                    clockCard.setBackground(new NeumorphicDrawable(34 * density, density, NeumorphicDrawable.MODE_EXTRUDED, true));
+                } else {
+                    GradientDrawable cardBg = new GradientDrawable(
+                            GradientDrawable.Orientation.TL_BR,
+                            new int[]{0xFF1D222D, 0xFF13161E}
+                    );
+                    cardBg.setCornerRadius(34 * density);
+                    cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x26FFFFFF);
+                    clockCard.setBackground(cardBg);
+                }
             }
             if (clock != null) {
-                clock.setTextColor(ThemeManager.neu(0xFF232830));
+                clock.setTextColor(0xFFF1F5F9);
                 clock.setShadowLayer(0, 0, 0, 0);
             }
             if (ampm != null) {
-                ampm.setTextColor(ThemeManager.neu(0xFF4A5360));
+                ampm.setTextColor(0xFF94A3B8);
                 ampm.setShadowLayer(0, 0, 0, 0);
             }
             if (date != null) {
-                date.setTextColor(ThemeManager.neu(0xFF363E4A));
+                date.setTextColor(0xFFCBD5E1);
                 date.setShadowLayer(0, 0, 0, 0);
-                date.setBackground(new NeumorphicDrawable(22 * density, density, NeumorphicDrawable.MODE_RECESSED, false));
+                if (isNeuDark) {
+                    date.setBackground(new NeumorphicDrawable(22 * density, density, NeumorphicDrawable.MODE_RECESSED, false));
+                } else {
+                    GradientDrawable dateBg = new GradientDrawable();
+                    dateBg.setColor(0xFF141820);
+                    dateBg.setCornerRadius(22 * density);
+                    dateBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x24FFFFFF);
+                    date.setBackground(dateBg);
+                }
             }
             if (hijri != null) {
-                hijri.setTextColor(ThemeManager.neu(0xFF5A626E));
+                hijri.setTextColor(0xFF94A3B8);
                 hijri.setShadowLayer(0, 0, 0, 0);
             }
             if (prayer != null) {
-                prayer.setTextColor(ThemeManager.neu(0xFF2B3036));
+                prayer.setTextColor(0xFFE2E8F0);
                 prayer.setShadowLayer(0, 0, 0, 0);
-                prayer.setBackground(new NeumorphicDrawable(21 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+                if (isNeuDark) {
+                    prayer.setBackground(new NeumorphicDrawable(21 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+                } else {
+                    GradientDrawable prayerBg = new GradientDrawable();
+                    prayerBg.setColor(0xFF1A1F2B);
+                    prayerBg.setCornerRadius(21 * density);
+                    prayerBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x26FFFFFF);
+                    prayer.setBackground(prayerBg);
+                }
             }
+            if (npPill != null) {
+                if (isNeuDark) {
+                    npPill.setBackground(new NeumorphicDrawable(20 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+                } else {
+                    GradientDrawable npBg = new GradientDrawable();
+                    npBg.setColor(0xFF171C26);
+                    npBg.setCornerRadius(20 * density);
+                    npBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x26FFFFFF);
+                    npPill.setBackground(npBg);
+                }
+            }
+            if (npText != null) {
+                npText.setTextColor(0xFFCBD5E1);
+                npText.setShadowLayer(0, 0, 0, 0);
+            }
+            if (npEq != null) npEq.setWaveColor(0xFF93C5FD);
             if (hint != null) {
-                hint.setTextColor(ThemeManager.neu(0xFF7A828E));
+                hint.setTextColor(0x7394A3B8);
             }
             return;
         }
 
         if (isDarkGlow) {
             // Dark Glow: Pure pitch-black OLED + vibrant cyber neon cyan glow
-            root.setBackgroundColor(0xFF000000);
 
             if (clockCard != null) {
                 GradientDrawable cardBg = new GradientDrawable();
@@ -220,24 +466,29 @@ public class ClockDream extends DreamService {
                 prayerBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x8000F0FF);
                 prayer.setBackground(prayerBg);
             }
+            if (npPill != null) {
+                GradientDrawable npBg = new GradientDrawable();
+                npBg.setShape(GradientDrawable.RECTANGLE);
+                npBg.setColor(0xE6080C16);
+                npBg.setCornerRadius(20 * density);
+                npBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x8000F0FF);
+                npPill.setBackground(npBg);
+            }
+            if (npText != null) {
+                npText.setTextColor(0xE6FFFFFF);
+                npText.setShadowLayer(4 * density, 0, 1 * density, 0xCC000000);
+            }
+            if (npEq != null) npEq.setWaveColor(0xFF00F0FF);
             if (hint != null) {
                 hint.setTextColor(0x7300F0FF);
             }
             return;
         }
 
-        // Default: Frosted Glass (Apple TV Glassmorphism with Wind Down mode between 22:00 and 06:00)
+        // Default: Frosted Glass (Pitch-black OLED canvas + Apple GlassRim plaque; Wind Down ruby 22:00–06:00)
         Calendar cal = Calendar.getInstance();
         int hour = cal.get(Calendar.HOUR_OF_DAY);
         boolean isNightMode = (hour >= 22 || hour < 6);
-
-        GradientDrawable rootBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                isNightMode
-                        ? new int[]{0xF4120608, 0xF8080304, 0xFF000000}
-                        : new int[]{0xF20D1526, 0xF6070B14, 0xFA030509}
-        );
-        root.setBackground(rootBg);
 
         if (isNightMode) {
             int red = 0xFFFF453A;
@@ -275,16 +526,38 @@ public class ClockDream extends DreamService {
                 redPill.setCornerRadius(21 * density);
                 prayer.setBackground(redPill);
             }
+            if (npPill != null) {
+                GradientDrawable npBg = new GradientDrawable();
+                npBg.setShape(GradientDrawable.RECTANGLE);
+                npBg.setColor(0x1FFF453A);
+                npBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x4DFF453A);
+                npBg.setCornerRadius(20 * density);
+                npPill.setBackground(npBg);
+            }
+            if (npText != null) npText.setTextColor(0xE6FF453A);
+            if (npEq != null) npEq.setWaveColor(red);
             if (hint != null) hint.setTextColor(0x66FF453A);
         } else {
             if (clockCard != null) {
-                GradientDrawable cardBg = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x2EFFFFFF, 0x12FFFFFF}
-                );
-                cardBg.setCornerRadius(34 * density);
-                cardBg.setStroke(Math.max(1, Math.round(1.5f * density)), 0x66FFFFFF);
-                clockCard.setBackground(cardBg);
+                final float r = 34 * density;
+                final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+                fill.setColor(0x18FFFFFF);
+                final GlassRim rim = new GlassRim(1.5f * density, 0xCCFFFFFF, 0x1AFFFFFF, 0.45f);
+                final RectF rect = new RectF();
+                clockCard.setBackground(new Drawable() {
+                    @Override
+                    public void draw(Canvas canvas) {
+                        rect.set(getBounds());
+                        canvas.drawRoundRect(rect, r, r, fill);
+                        float half = rim.paint.getStrokeWidth() / 2f;
+                        rect.inset(half, half);
+                        rim.fit(rect);
+                        canvas.drawRoundRect(rect, r - half, r - half, rim.paint);
+                    }
+                    @Override public void setAlpha(int alpha) {}
+                    @Override public void setColorFilter(ColorFilter colorFilter) {}
+                    @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+                });
             }
             if (clock != null) {
                 clock.setTextColor(0xFFFFFFFF);
@@ -306,6 +579,16 @@ public class ClockDream extends DreamService {
                 prayer.setTextColor(0xFFFFFFFF);
                 prayer.setBackgroundResource(R.drawable.pill_bg);
             }
+            if (npPill != null) {
+                GradientDrawable npBg = new GradientDrawable();
+                npBg.setShape(GradientDrawable.RECTANGLE);
+                npBg.setColor(0x1AFFFFFF);
+                npBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x45FFFFFF);
+                npBg.setCornerRadius(20 * density);
+                npPill.setBackground(npBg);
+            }
+            if (npText != null) npText.setTextColor(0xE6FFFFFF);
+            if (npEq != null) npEq.setWaveColor(0xFFFFFFFF);
             if (hint != null) hint.setTextColor(0x59FFFFFF);
         }
     }

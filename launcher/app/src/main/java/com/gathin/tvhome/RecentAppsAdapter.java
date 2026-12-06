@@ -128,10 +128,16 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             });
             cardContainer.setClipToOutline(true);
 
+            ThemeManager.getActiveTheme(itemView.getContext());
+            boolean isDark = ThemeManager.isDarkGlow(itemView.getContext());
+            boolean isNeu = ThemeManager.isNeumorphism(itemView.getContext());
+            boolean isNeuDark = ThemeManager.isNeumorphismDark(itemView.getContext());
+            int rimColor = isDark ? 0xFF00F0FF : (isNeu ? (isNeuDark ? 0xE693C5FD : 0xE660A5FA) : 0xE6FFFFFF);
+
             GradientDrawable rimBg = new GradientDrawable();
             rimBg.setColor(0x00000000);
             rimBg.setCornerRadius(radiusPx);
-            rimBg.setStroke(Math.max(2, Math.round(2f * density)), 0xCCFFFFFF);
+            rimBg.setStroke(Math.max(2, Math.round(2f * density)), rimColor);
             focusRim.setBackground(rimBg);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -196,15 +202,21 @@ public class RecentAppsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             TextView tvCloseAll = itemView.findViewById(R.id.tvCloseAllText);
             if (tvCloseAll != null) tvCloseAll.setFontVariationSettings("'wght' 500");
 
+            ThemeManager.getActiveTheme(itemView.getContext());
+            boolean isDark = ThemeManager.isDarkGlow(itemView.getContext());
+            boolean isNeu = ThemeManager.isNeumorphism(itemView.getContext());
+            boolean isNeuDark = ThemeManager.isNeumorphismDark(itemView.getContext());
+            int focusStroke = isDark ? 0xFF00F0FF : (isNeu ? (isNeuDark ? 0xFF93C5FD : 0xFF60A5FA) : 0xFFFFFFFF);
+
             unfocusedBg = new GradientDrawable();
             unfocusedBg.setShape(GradientDrawable.OVAL);
             unfocusedBg.setColor(0x99121622);
-            unfocusedBg.setStroke(Math.max(1, Math.round(1.5f * density)), 0x55FFFFFF);
+            unfocusedBg.setStroke(Math.max(1, Math.round(1.5f * density)), isDark ? 0x5500F0FF : 0x55FFFFFF);
 
             focusedBg = new GradientDrawable();
             focusedBg.setShape(GradientDrawable.OVAL);
             focusedBg.setColor(0xD9381820);
-            focusedBg.setStroke(Math.max(2, Math.round(2.5f * density)), 0xFFFFFFFF);
+            focusedBg.setStroke(Math.max(2, Math.round(2.5f * density)), focusStroke);
 
             btnCircle.setBackground(unfocusedBg);
 

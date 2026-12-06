@@ -7,6 +7,22 @@
     android:clickable="true"
     android:focusable="true">
 
+    <!-- Optional Active Wallpaper Layer (shown only when Screensaver Mode = Wallpaper) -->
+    <ImageView
+        android:id="@+id/nightstandWallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <!-- Cinematic dark scrim over active wallpaper for clock legibility -->
+    <View
+        android:id="@+id/nightstandScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#73000000"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/nightstandContent"
         android:layout_width="wrap_content"
@@ -71,11 +87,11 @@
             android:id="@+id/nightstandDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
-            android:paddingTop="9dp"
-            android:paddingBottom="9dp"
+            android:layout_marginTop="18dp"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:format12Hour="EEEE, d MMMM yyyy"
             android:format24Hour="EEEE, d MMMM yyyy"
             android:textColor="#E6FFFFFF"
@@ -130,12 +146,47 @@
             android:includeFontPadding="false"
             android:visibility="gone" />
 
+        <!-- Compact Now Playing Capsule (shown only while music is actively playing) -->
+        <LinearLayout
+            android:id="@+id/nightstandNowPlaying"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="7dp"
+            android:paddingBottom="7dp"
+            android:visibility="gone">
+
+            <com.gathin.tvhome.EqualizerWaveView
+                android:id="@+id/nightstandEq"
+                android:layout_width="16dp"
+                android:layout_height="13dp" />
+
+            <TextView
+                android:id="@+id/nightstandNowPlayingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/outfit"
+                android:fontVariationSettings="'wght' 500"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.02"
+                android:maxWidth="280dp"
+                android:singleLine="true"
+                android:textColor="#E6FFFFFF"
+                android:textSize="13.5sp" />
+        </LinearLayout>
+
         <!-- Dim return hint -->
         <TextView
             android:id="@+id/nightstandHint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
+            android:layout_marginTop="26dp"
             android:text="Tekan tombol apa saja untuk kembali"
             android:textColor="#4DFFFFFF"
             android:textSize="12sp"

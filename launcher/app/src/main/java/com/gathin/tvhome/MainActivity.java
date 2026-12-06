@@ -551,7 +551,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (heroDesc != null) heroDesc.setMaxWidth(heroMaxWidth);
 
         String rawCat = getSharedPreferences("wallpaper_prefs", MODE_PRIVATE).getString("active_category", "Indonesia");
-        final String activeCat = "Malaysia".equalsIgnoreCase(rawCat) ? "Indonesia" : rawCat;
+        final String activeCat = ("Malaysia".equalsIgnoreCase(rawCat) || "Natural".equalsIgnoreCase(rawCat)) ? "Indonesia" : rawCat;
         if ("Custom".equalsIgnoreCase(activeCat)) {
             placesMode = false;
             File customDir = new File(getFilesDir(), "custom_wallpapers");
@@ -594,9 +594,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         }
         if (!wallpapers.isEmpty()) {
-            showNextWallpaper(false);
+            showWallpaper(false, isWallpaperAutoRotateEnabled());
         } else if (cfg.wallpaper != null && !placesMode) {
             final File staticWall = cfg.wallpaper;
+            ClockDream.saveActiveWallpaperPath(this, staticWall.getAbsolutePath());
             wallDecoder.execute(() -> {
                 Bitmap bmp = decodeWallpaper(staticWall);
                 if (bmp != null) {
@@ -1509,14 +1510,41 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private boolean isWallpaperAutoRotateEnabled() {
+        return getSharedPreferences("wallpaper_prefs", MODE_PRIVATE).getBoolean("auto_rotate", true);
+    }
+
+    private void setWallpaperAutoRotateEnabled(boolean enabled) {
+        getSharedPreferences("wallpaper_prefs", MODE_PRIVATE).edit().putBoolean("auto_rotate", enabled).apply();
+        if (enabled) {
+            startWallpaperRotation();
+        } else {
+            handler.removeCallbacks(wallTick);
+        }
+    }
+
     /** Shows the next picture from the wallpapers folder; the position survives restarts. */
     private void showNextWallpaper(boolean fade) {
+        showWallpaper(fade, true);
+    }
+
+    /** Shows either the next picture ({@code advance=true}) or the saved current picture ({@code advance=false}). */
+    private void showWallpaper(boolean fade, boolean advance) {
         if (wallpapers == null || wallpapers.isEmpty()) return;
         android.content.SharedPreferences prefs = getSharedPreferences("wallpaper", MODE_PRIVATE);
-        int next = (prefs.getInt("index", -1) + 1) % wallpapers.size();
-        prefs.edit().putInt("index", next).apply();
+        int saved = prefs.getInt("index", -1);
+        int next;
+        if (!advance && saved >= 0) {
+            next = saved % wallpapers.size();
+        } else {
+            next = (saved + 1) % wallpapers.size();
+            prefs.edit().putInt("index", next).apply();
+        }
         wallShownAt = android.os.SystemClock.elapsedRealtime();
         final File file = wallpapers.get(next);
+        if (file != null) {
+            ClockDream.saveActiveWallpaperPath(this, file.getAbsolutePath());
+        }
         // Every switch gets its own number: a picture still decoding from an earlier switch is
         // dropped when it finishes, so it can never cover the wallpaper chosen after it.
         final int gen = ++wallGen;
@@ -1889,6 +1917,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final Runnable wallTick = new Runnable() {
         @Override
         public void run() {
+            if (!isWallpaperAutoRotateEnabled()) return;
             if (wallpapers.size() >= 2) showNextWallpaper(true);
             handler.postDelayed(this, wallpaperIntervalMs);
         }
@@ -1946,7 +1975,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         refreshPlacesIfDue();
         refreshOnlineWallpapersIfDue();
         handler.removeCallbacks(wallTick);
-        if (wallpapers.size() < 2 || wallpaperIntervalMs <= 0) return;
+        if (!isWallpaperAutoRotateEnabled() || wallpapers.size() < 2 || wallpaperIntervalMs <= 0) return;
         long waited = android.os.SystemClock.elapsedRealtime() - wallShownAt;
         // A picture that fell due while you were in an app waits a few seconds: decoding, blurring
         // and fading it the moment you come back competed with Home for the TV's slow CPU.
@@ -5719,6 +5748,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
         ));
 
+        // 2b. Lokasi Cuaca & Sholat (tepat di bawah Jadwal Sholat)
+        String locNameWidget = AppLocationManager.getLocationName(this);
+        items.add(new ThemedDialogItem(
+                "📍 Lokasi : " + locNameWidget,
+                null,
+                false,
+                null,
+                () -> {
+                    SoundEffects.playSelect();
+                    showAsiaCountryDialog();
+                }
+        ));
+
         // 3. Jadwal Bola: OFF -> Marquee -> Besar -> OFF
         items.add(new ThemedDialogItem(
                 "⚽ Jadwal Bola",
@@ -5807,12 +5849,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             navigateToSubMenu(panel, rows, () -> buildCandyBoxRows(panel, rows), () -> buildDockSubMenu(panel, rows));
         });
 
-        // Row 5: Lokasi Cuaca (hanya nama kota tanpa zona waktu)
-        String locName = AppLocationManager.getLocationName(this);
-        addInputRow(rows, null, R.drawable.ic_location, "Lokasi : " + locName, -1, () -> {
+        // Row 5: Screensaver (sub-menu Waktu & Tampilan)
+        String ssLabel = "Screensaver : " + ClockDream.getTimeoutLabel(ClockDream.getTimeoutMinutes(this));
+        addInputRow(rows, null, R.drawable.ic_livetv, ssLabel, -1, () -> {
             SoundEffects.playSelect();
-            closeMenu(false);
-            showAsiaCountryDialog();
+            navigateToSubMenu(panel, rows, () -> buildCandyBoxRows(panel, rows), () -> buildScreensaverSubMenu(panel, rows));
         });
 
         // Row 6: Efek Suara
@@ -5828,14 +5869,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         addInputRow(rows, null, R.drawable.ic_back, "Kembali", -1, () -> popMenuSubPage(panel, rows));
 
         String rawKey = getSharedPreferences("wallpaper_prefs", MODE_PRIVATE).getString("active_category", "Indonesia");
-        final String currentKey = "Malaysia".equalsIgnoreCase(rawKey) ? "Indonesia" : rawKey;
+        final String currentKey = ("Malaysia".equalsIgnoreCase(rawKey) || "Natural".equalsIgnoreCase(rawKey)) ? "Indonesia" : rawKey;
 
         String[][] categories = {
             {"Indonesia", "🇮🇩 Pesona Nusantara"},
             {"Anime", "🎌 Anime HD"},
-            {"Natural", "🌿 Alam & Pemandangan"},
             {"Ocean", "🌊 Lautan & Pantai"},
-            {"Minimalist", "🔲 Minimalis Gelap"},
+            {"Minimalist", "🌑 Minimalis Gelap"},
             {"Live", "🎬 Live Wallpaper"}
         };
 
@@ -5851,10 +5891,23 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
         }
 
-        // Unggah Wallpaper (Di atas Ganti Gambar Lain, tetap menyatu dalam popup)
+        // Unggah Wallpaper (Di atas Ganti Otomatis, tetap menyatu dalam popup)
         addInputRow(rows, null, R.drawable.ic_upload_cloud, "Unggah Wallpaper", -1, () -> {
             SoundEffects.playSelect();
             navigateToSubMenu(panel, rows, () -> buildWallpaperSubMenu(panel, rows), () -> buildUploadWallpaperSubMenu(panel, rows));
+        });
+
+        // Ganti Wallpaper Otomatis (Di atas Ganti Gambar Lain, ikon berbeda)
+        final View[] rowAutoWallHolder = new View[1];
+        rowAutoWallHolder[0] = addInputRow(rows, null, R.drawable.ic_lock,
+                "Ganti Otomatis : " + (isWallpaperAutoRotateEnabled() ? "AKTIF" : "NONAKTIF"), -1, () -> {
+            SoundEffects.playSelect();
+            boolean nextAuto = !isWallpaperAutoRotateEnabled();
+            setWallpaperAutoRotateEnabled(nextAuto);
+            updateRowStatus(rowAutoWallHolder[0], nextAuto ? "AKTIF" : "NONAKTIF");
+            showToast(nextAuto
+                    ? "Ganti wallpaper otomatis: AKTIF"
+                    : "Ganti wallpaper otomatis: NONAKTIF (gambar dikunci)");
         });
 
         // Ganti Gambar Lain (Paling bawah)
@@ -6059,6 +6112,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             updateRowStatus(rowPrayerHolder[0], prayerModeLabel(next));
         });
 
+        String locNameSub = AppLocationManager.getLocationName(this);
+        addInputRow(rows, null, R.drawable.ic_location, "Lokasi : " + locNameSub, -1, () -> {
+            SoundEffects.playSelect();
+            closeMenu(false);
+            showAsiaCountryDialog();
+        });
+
+        addSeparator(rows);
+
         rowFootballHolder[0] = addInputRow(rows, null, R.drawable.ic_football,
                 "Jadwal Bola : " + footballModeLabel(FootballScheduleManager.getWidgetMode(this)), -1, () -> {
             SoundEffects.playSelect();
@@ -6076,10 +6138,39 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
 
         String activeLeague = FootballScheduleManager.getLeagueDisplayName(FootballScheduleManager.getLeagueFilter(this));
-        addInputRow(rows, null, R.drawable.ic_football, "Kompetisi / Klub : " + activeLeague, -1, () -> {
+        addInputRow(rows, null, R.drawable.ic_trophy, "Kompetisi / Klub : " + activeLeague, -1, () -> {
             SoundEffects.playSelect();
             closeMenu(false);
             showFootballLeagueFilterDialog();
+        });
+    }
+
+    private void buildScreensaverSubMenu(FrameLayout panel, LinearLayout rows) {
+        addInputRow(rows, null, R.drawable.ic_back, "Kembali", -1, () -> popMenuSubPage(panel, rows));
+
+        final View[] rowTimeoutHolder = new View[1];
+        rowTimeoutHolder[0] = addInputRow(rows, null, R.drawable.ic_livetv,
+                "Waktu : " + ClockDream.getTimeoutLabel(ClockDream.getTimeoutMinutes(this)), -1, () -> {
+            SoundEffects.playSelect();
+            int nextMin = ClockDream.nextTimeoutMinutes(ClockDream.getTimeoutMinutes(this));
+            ClockDream.setTimeoutMinutes(this, nextMin);
+            updateRowStatus(rowTimeoutHolder[0], ClockDream.getTimeoutLabel(nextMin));
+            ensureSystemScreensaverAndSleepSettings();
+            showToast(nextMin <= 0
+                    ? "Screensaver: OFF"
+                    : "Waktu Screensaver: " + ClockDream.getTimeoutLabel(nextMin));
+        });
+
+        final View[] rowStyleHolder = new View[1];
+        rowStyleHolder[0] = addInputRow(rows, null, R.drawable.ic_wallpaper,
+                "Tampilan : " + (ClockDream.isWallpaperMode(this) ? "Wallpaper Aktif" : "Hitam Pekat"), -1, () -> {
+            SoundEffects.playSelect();
+            boolean nextWall = !ClockDream.isWallpaperMode(this);
+            ClockDream.setWallpaperMode(this, nextWall);
+            updateRowStatus(rowStyleHolder[0], nextWall ? "Wallpaper Aktif" : "Hitam Pekat");
+            showToast(nextWall
+                    ? "Tampilan Screensaver: Wallpaper Aktif"
+                    : "Tampilan Screensaver: Hitam Pekat (Hemat Daya)");
         });
     }
 
@@ -8337,6 +8428,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         boolean hasActiveMusic = info != null && info.hasMusic();
 
+        if (screensaverActive && screensaverView != null) {
+            ClockDream.updateNowPlaying(this, screensaverView);
+        }
+
         if (!hasActiveMusic) {
             hideNowPlayingCard();
             lastPlayedTrackKey = "";
@@ -9054,7 +9149,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int customCount = (customFiles != null) ? customFiles.length : 0;
 
         String rawKey = getSharedPreferences("wallpaper_prefs", MODE_PRIVATE).getString("active_category", "Indonesia");
-        final String currentKey = "Malaysia".equalsIgnoreCase(rawKey) ? "Indonesia" : rawKey;
+        final String currentKey = ("Malaysia".equalsIgnoreCase(rawKey) || "Natural".equalsIgnoreCase(rawKey)) ? "Indonesia" : rawKey;
+        final boolean autoRotate = isWallpaperAutoRotateEnabled();
 
         class WallpaperOption {
             final String key;
@@ -9070,27 +9166,38 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         List<WallpaperOption> options = new ArrayList<>();
         options.add(new WallpaperOption("Indonesia", "🇮🇩 Pesona Nusantara (Indonesia)", "Koleksi 4K Alam & Candi Ikonik Indonesia"));
         options.add(new WallpaperOption("Anime", "🎌 Anime HD", "Ilustrasi Sinematik, Langit Senja & Pemandangan Anime"));
-        options.add(new WallpaperOption("Natural", "🌿 Alam & Pemandangan", "Pegunungan, Hutan & Aurora 4K"));
         options.add(new WallpaperOption("Skyscraper", "🏙️ Gedung Pencakar Langit & Kota", "Metropolis Modern & Arsitektur"));
         options.add(new WallpaperOption("Space", "🌌 Luar Angkasa & Kosmos", "Galaksi, Nebula & Bintang (Deep Space)"));
         options.add(new WallpaperOption("Ocean", "🌊 Lautan & Pesisir Pantai", "Air Jernih, Terumbu Karang & Pantai"));
-        options.add(new WallpaperOption("Minimalist", "🔲 Minimalis Gelap (OLED)", "Gelap Murni, Kurva Abstrak 3D & Siluet Malam"));
+        options.add(new WallpaperOption("Minimalist", "🌑 Minimalis Gelap (OLED)", "Gelap Murni, Kurva Abstrak 3D & Siluet Malam"));
         options.add(new WallpaperOption("MANAGE_CUSTOM", "📁 Kelola Gambar Unggahan",
                 customCount > 0 ? (customCount + " foto diunggah • QR / Slideshow") : "Unggah foto pribadi lewat HP"));
+        options.add(new WallpaperOption("AUTO_ROTATE", "⏱️ Ganti Wallpaper Otomatis",
+                autoRotate ? "Wallpaper berganti otomatis secara berkala" : "Wallpaper dikunci di gambar saat ini"));
         options.add(new WallpaperOption("NEXT", "🔀 Ganti Gambar Berikutnya", "Putar gambar berikutnya di kategori ini"));
 
         List<ThemedDialogItem> items = new ArrayList<>();
         for (WallpaperOption opt : options) {
-            boolean isActive = opt.key.equalsIgnoreCase(currentKey)
-                    || (opt.key.equals("Indonesia") && (currentKey.startsWith("Indonesia") || currentKey.startsWith("Malaysia")));
+            boolean isAutoRow = "AUTO_ROTATE".equals(opt.key);
+            boolean isActive = isAutoRow ? autoRotate
+                    : (opt.key.equalsIgnoreCase(currentKey)
+                    || (opt.key.equals("Indonesia") && (currentKey.startsWith("Indonesia") || currentKey.startsWith("Malaysia"))));
+            String badge = isAutoRow ? (autoRotate ? "AKTIF" : "NONAKTIF") : (isActive ? "AKTIF" : null);
             final String chosenKey = opt.key;
             items.add(new ThemedDialogItem(
                     opt.title,
                     null,
                     isActive,
-                    isActive ? "AKTIF" : null,
+                    badge,
                     () -> {
-                        if ("NEXT".equals(chosenKey)) {
+                        if ("AUTO_ROTATE".equals(chosenKey)) {
+                            boolean nextAuto = !autoRotate;
+                            setWallpaperAutoRotateEnabled(nextAuto);
+                            showToast(nextAuto
+                                    ? "Ganti wallpaper otomatis: AKTIF"
+                                    : "Ganti wallpaper otomatis: NONAKTIF (gambar dikunci)");
+                            showWallpaperDialog();
+                        } else if ("NEXT".equals(chosenKey)) {
                             if (wallpapers != null && !wallpapers.isEmpty()) {
                                 showNextWallpaper(true);
                                 showToast("Mengganti ke gambar berikutnya...");
@@ -10089,9 +10196,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void checkInactivity() {
         if (!hasWindowFocus() || isFinishing() || isDestroyed()) return;
         long idleMs = android.os.SystemClock.elapsedRealtime() - lastUserInteraction;
-        if (idleMs >= TV_SLEEP_TIMEOUT_MS) {
+        NowPlayingManager.MediaInfo media = NowPlayingManager.getCurrentInfo();
+        boolean musicPlaying = (media != null && media.isPlaying);
+        int timeoutMin = ClockDream.getTimeoutMinutes(this);
+        long timeoutMs = timeoutMin > 0 ? timeoutMin * 60_000L : Long.MAX_VALUE;
+        if (timeoutMin > 0 && idleMs >= (timeoutMs + 2L * 60 * 60 * 1000L) && !musicPlaying) {
             turnOffTv();
-        } else if (idleMs >= SCREENSAVER_TIMEOUT_MS && !screensaverActive) {
+        } else if (timeoutMin > 0 && idleMs >= timeoutMs && !screensaverActive) {
             showNightstandScreensaver();
         } else if (screensaverActive && screensaverView != null) {
             updateNightstandScreensaver();
@@ -10135,6 +10246,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             content.setTranslationY(0f);
         }
 
+        ClockDream.updateNowPlaying(this, screensaverView);
         ClockDream.applyThemeStyle(this, screensaverView);
     }
 
@@ -10144,6 +10256,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         lastUserInteraction = android.os.SystemClock.elapsedRealtime();
         screensaverView.animate().alpha(0f).setDuration(350).withEndAction(() -> {
             if (!screensaverActive && screensaverView != null) {
+                EqualizerWaveView eq = screensaverView.findViewById(R.id.nightstandEq);
+                if (eq != null) eq.setPlaying(false);
                 screensaverView.setVisibility(View.GONE);
             }
         }).start();
@@ -10166,12 +10280,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         new Thread(() -> {
             try {
                 android.content.ContentResolver cr = getContentResolver();
-                // 10 minutes idle -> screensaver (600,000 ms)
-                android.provider.Settings.System.putInt(cr, "screen_off_timeout", 600000);
-                // 2 hours after screensaver -> TV off (10m + 2h = 7,800,000 ms)
-                android.provider.Settings.Secure.putInt(cr, "sleep_timeout", 7800000);
-                android.provider.Settings.Secure.putInt(cr, "screensaver_enabled", 1);
-                android.provider.Settings.Secure.putString(cr, "screensaver_components", "com.gathin.tvhome/.ClockDream");
+                int timeoutMin = ClockDream.getTimeoutMinutes(this);
+                if (timeoutMin <= 0) {
+                    android.provider.Settings.Secure.putInt(cr, "screensaver_enabled", 0);
+                } else {
+                    int timeoutMs = timeoutMin * 60_000;
+                    android.provider.Settings.System.putInt(cr, "screen_off_timeout", timeoutMs);
+                    // 2 hours after screensaver -> TV off
+                    android.provider.Settings.Secure.putInt(cr, "sleep_timeout", timeoutMs + 7200000);
+                    android.provider.Settings.Secure.putInt(cr, "screensaver_enabled", 1);
+                    android.provider.Settings.Secure.putString(cr, "screensaver_components", "com.gathin.tvhome/.ClockDream");
+                }
 
                 // Auto-enable HomeKeyService for system actions (restart, sleep, force-stop)
                 String enabledServices = android.provider.Settings.Secure.getString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
