@@ -501,7 +501,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         density = getResources().getDisplayMetrics().density;
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         Config cfg = Config.load(this);
-        COLUMNS = getSharedPreferences("dock_prefs", MODE_PRIVATE).getInt("columns", cfg.columns);
+        COLUMNS = getSharedPreferences("dock_prefs", MODE_PRIVATE).getInt("columns", Math.max(6, cfg.columns));
+        if (COLUMNS < 6) COLUMNS = 6;
+        if (COLUMNS > 8) COLUMNS = 8;
         reducedMotion = cfg.reducedMotion;
         liveTvPkg = cfg.liveTvPackage;
         liveTvAction = cfg.liveTvAction;
@@ -2496,14 +2498,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /**
-     * Styles the top menu floating pills (Inputs, Wi-Fi, Assistant, CandyBox, Settings)
-     * according to the active theme (Dark Glow OLED, Neumorphic Soft UI Light, or Frosted Glass).
+     * Styles the unified single-pill top control bar (Inputs, Wi-Fi, Assistant, CandyBox, Settings)
+     * according to the active theme (Dark Glow OLED, Neumorphic Soft UI, or Frosted Glass).
      */
     private void applyTopMenuTheme() {
         int[] topPillIds = new int[]{R.id.btnInputs, R.id.btnWifi, R.id.btnAssistant, R.id.btnCandyBox, R.id.btnSettings};
-        float radius = 18f * density;
+        float outerRadius = 19f * density;
+        float innerRadius = 16f * density;
         boolean isDark = ThemeManager.isDarkGlow(this);
         boolean isNeu = ThemeManager.isNeumorphism(this);
+
+        View topPillContainer = findViewById(R.id.topButtons);
+        if (topPillContainer != null) {
+            if (isDark) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xEE08080A);
+                bg.setCornerRadius(outerRadius);
+                bg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x33FFFFFF);
+                topPillContainer.setBackground(bg);
+            } else if (isNeu) {
+                topPillContainer.setBackground(new NeumorphicDrawable(outerRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
+            } else {
+                topPillContainer.setBackground(new GlassDrawable(topPillContainer, outerRadius, density, null));
+                Backdrop.watch(topPillContainer);
+            }
+        }
 
         for (int id : topPillIds) {
             View v = findViewById(id);
@@ -2511,38 +2530,35 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             TextView pill = (TextView) v;
 
             if (isDark) {
-                // Dark Glow: Deep pitch-black OLED pill with sleek thin neon cyber stroke on focus
                 pill.setTextColor(0xFFFFFFFF);
                 pill.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
                 pill.setShadowLayer(4f, 0, 1f, 0x99000000);
 
                 StateListDrawable sld = new StateListDrawable();
                 GradientDrawable focused = new GradientDrawable();
-                focused.setColor(0xFF0A0A0E);
-                focused.setCornerRadius(radius);
-                focused.setStroke(Math.max(1, Math.round(1.25f * density)), 0xFF00F0FF); // Sleek thin Neon Cyan
-
-                GradientDrawable normal = new GradientDrawable();
-                normal.setColor(0xEE08080A);
-                normal.setCornerRadius(radius);
-                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x33FFFFFF);
+                focused.setColor(0xFF0E1620);
+                focused.setCornerRadius(innerRadius);
+                focused.setStroke(Math.max(1, Math.round(1.25f * density)), 0xFF00F0FF);
 
                 sld.addState(new int[]{android.R.attr.state_focused}, focused);
-                sld.addState(new int[]{}, normal);
+                sld.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0x00000000));
                 pill.setBackground(sld);
             } else if (isNeu) {
-                // Neumorphism Light: Extruded ("timbul") porcelain pill when normal, recessed ("cekungan") when focused!
                 pill.setTextColor(ThemeManager.neu(0xFF2B3036));
                 pill.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(ThemeManager.neu(0xFF2B3036)));
                 pill.setShadowLayer(0, 0, 0, 0);
-                pill.setBackground(new NeumorphicDrawable(pill, radius, density, NeumorphicDrawable.MODE_EXTRUDED, true, glider, false));
+
+                StateListDrawable sld = new StateListDrawable();
+                sld.addState(new int[]{android.R.attr.state_focused},
+                        new NeumorphicDrawable(innerRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
+                sld.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0x00000000));
+                pill.setBackground(sld);
             } else {
-                // Default: Frosted Glass
+                // Default: Frosted Glass (outer container is glass; Glider draws the gliding focus circle inside)
                 pill.setTextColor(0xFFFFFFFF);
                 pill.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
                 pill.setShadowLayer(4f, 0, 1f, 0x99000000);
-                pill.setBackground(new GlassDrawable(pill, radius, density, glider));
-                Backdrop.watch(pill);
+                pill.setBackground(null);
             }
         }
     }
@@ -2900,7 +2916,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         // Dynamic Now Playing Pill Theme Styling (Apple TV Style: Single Focus Glanceable Pill)
         if (nowPlayingCard != null) {
-            float pillRadius = 18f * density;
+            float pillRadius = 19f * density;
             if (isNeu) {
                 StateListDrawable cardSld = new StateListDrawable();
                 cardSld.addState(new int[]{android.R.attr.state_focused},
@@ -2988,8 +3004,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         alignCard.set(0, 0, card.getWidth(), card.getHeight());
         root.offsetDescendantRectToMyCoords(card, alignCard);
         final int lastCardRight = alignCard.right;
-        alignButton.set(0, 0, topSettings.getWidth(), topSettings.getHeight());
-        root.offsetDescendantRectToMyCoords(topSettings, alignButton);
+        alignButton.set(0, 0, topRow.getWidth(), topRow.getHeight());
+        root.offsetDescendantRectToMyCoords(topRow, alignButton);
         float shift = lastCardRight - alignButton.right;
         if (Math.abs(topRow.getTranslationX() - shift) >= 1f) topRow.setTranslationX(shift);
 
@@ -4125,10 +4141,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (dateView != null) dateView.setText(dateStr);
     }
 
-    /** Shows the Wi-Fi network name on the button when we can read it, otherwise the connection type. */
+    /** Keeps Wi-Fi button icon-only inside the unified top control pill. */
     private void updateWifiLabel() {
         if (btnWifi.getVisibility() == View.GONE) return;   // show_network_pill off
-        btnWifi.setText(getString(R.string.wifi));
+        btnWifi.setText("");
         btnWifi.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_wifi, 0, 0, 0);
     }
 
@@ -6067,14 +6083,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         int currentCols = COLUMNS;
         int[][] options = {
-            {5, 5},
             {6, 6},
-            {7, 7}
+            {7, 7},
+            {8, 8}
         };
         String[] labels = {
-            "5 Aplikasi (Standar)",
-            "6 Aplikasi (Sedang)",
-            "7 Aplikasi (Kompak)"
+            "6 Aplikasi (Standar)",
+            "7 Aplikasi (Sedang)",
+            "8 Aplikasi (Kompak)"
         };
 
         for (int i = 0; i < options.length; i++) {

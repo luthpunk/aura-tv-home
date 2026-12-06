@@ -438,7 +438,7 @@
                     android:format12Hour="HH:mm"
                     android:format24Hour="HH:mm"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="56sp"
+                    android:textSize="46sp"
                     android:fontFamily="@font/outfit"
                     android:fontVariationSettings="'wght' 500"
                     android:letterSpacing="-0.03"
@@ -453,7 +453,7 @@
                     android:id="@+id/dateBlock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
                     android:orientation="vertical">
 
                     <!-- Atas: AM/PM (e.g. PG / PTG / MLM) -->
@@ -463,7 +463,7 @@
                         android:layout_height="wrap_content"
                         android:includeFontPadding="false"
                         android:textColor="#FFFFFFFF"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:fontFamily="@font/outfit"
                         android:fontVariationSettings="'wght' 600"
                         android:letterSpacing="0.06"
@@ -478,10 +478,10 @@
                         android:id="@+id/date"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
+                        android:layout_marginTop="2dp"
                         android:includeFontPadding="false"
                         android:textColor="#E6FFFFFF"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:fontFamily="@font/outfit"
                         android:fontVariationSettings="'wght' 600"
                         android:letterSpacing="0.06"
@@ -899,11 +899,11 @@
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
-                <!-- Dynamic Now Playing Pill: Compact Centered Capsule (168dp x 36dp) -->
+                <!-- Dynamic Now Playing Pill: Compact Centered Capsule (200dp x 38dp) -->
                 <LinearLayout
                     android:id="@+id/nowPlayingCard"
-                    android:layout_width="168dp"
-                    android:layout_height="36dp"
+                    android:layout_width="200dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="center"
                     android:visibility="gone"
                     android:gravity="center_vertical"
@@ -913,13 +913,13 @@
                     android:clipChildren="false"
                     android:clipToPadding="false"
                     android:paddingStart="6dp"
-                    android:paddingEnd="8dp">
+                    android:paddingEnd="9dp">
 
                     <!-- Album Art / Thumbnail -->
                     <ImageView
                         android:id="@+id/cardAlbumArt"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:scaleType="centerCrop"
                         android:src="@drawable/ic_music"
                         android:focusable="false"
@@ -945,7 +945,7 @@
                             android:layout_height="wrap_content"
                             android:text="Judul Lagu"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="11.5sp"
+                            android:textSize="12sp"
                             android:fontFamily="@font/outfit"
                             android:fontVariationSettings="'wght' 600"
                             android:singleLine="true"
@@ -958,7 +958,7 @@
                             android:layout_height="wrap_content"
                             android:text="Spotify"
                             android:textColor="#B3FFFFFF"
-                            android:textSize="9sp"
+                            android:textSize="9.5sp"
                             android:fontFamily="@font/outfit"
                             android:fontVariationSettings="'wght' 500"
                             android:letterSpacing="0.02"
@@ -978,69 +978,64 @@
                 </LinearLayout>
             </FrameLayout>
 
-            <!-- Top Menu Buttons: Strictly in the same row, vertically centered with the clock -->
-            <LinearLayout
-                android:id="@+id/topButtons"
+            <!-- Top Menu Slot: Vertically centered with clock, holds unified 1-pill control bar -->
+            <FrameLayout
+                android:id="@+id/topButtonsSlot"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:layout_alignTop="@id/leftBlock"
                 android:layout_alignBottom="@id/leftBlock"
                 android:clipChildren="false"
-                android:clipToPadding="false"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:clipToPadding="false">
 
-                <TextView
-                    android:id="@+id/btnInputs"
-                    style="@style/TopMenuButton"
-                    android:layout_marginStart="0dp"
-                    android:fontFamily="@font/outfit"
-                    android:fontVariationSettings="'wght' 500"
-                    android:text="@string/inputs"
-                    android:drawableStart="@drawable/ic_input" />
+                <!-- Unified Single-Pill 5-Icon Control Bar (height 38dp) -->
+                <LinearLayout
+                    android:id="@+id/topButtons"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_gravity="center_vertical|end"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/btnWifi"
-                    style="@style/TopMenuButton"
-                    android:fontFamily="@font/outfit"
-                    android:fontVariationSettings="'wght' 500"
-                    android:maxWidth="106dp"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:text="@string/wifi"
-                    android:drawableStart="@drawable/ic_wifi" />
+                    <TextView
+                        android:id="@+id/btnInputs"
+                        style="@style/TopMenuButton"
+                        android:layout_marginStart="0dp"
+                        android:contentDescription="@string/inputs"
+                        android:drawableStart="@drawable/ic_input" />
 
-                <TextView
-                    android:id="@+id/btnAssistant"
-                    style="@style/TopMenuButton"
-                    android:layout_width="36dp"
-                    android:paddingStart="9dp"
-                    android:paddingEnd="0dp"
-                    android:drawablePadding="0dp"
-                    android:contentDescription="Google Assistant"
-                    android:drawableStart="@drawable/ic_mic" />
+                    <TextView
+                        android:id="@+id/btnWifi"
+                        style="@style/TopMenuButton"
+                        android:contentDescription="@string/wifi"
+                        android:drawableStart="@drawable/ic_wifi" />
 
-                <TextView
-                    android:id="@+id/btnCandyBox"
-                    style="@style/TopMenuButton"
-                    android:layout_width="36dp"
-                    android:paddingStart="9dp"
-                    android:paddingEnd="0dp"
-                    android:drawablePadding="0dp"
-                    android:contentDescription="Candy Box"
-                    android:drawableStart="@drawable/ic_candy_box" />
+                    <TextView
+                        android:id="@+id/btnAssistant"
+                        style="@style/TopMenuButton"
+                        android:contentDescription="Google Assistant"
+                        android:drawableStart="@drawable/ic_mic" />
 
-                <TextView
-                    android:id="@+id/btnSettings"
-                    style="@style/TopMenuButton"
-                    android:layout_width="36dp"
-                    android:paddingStart="9dp"
-                    android:paddingEnd="0dp"
-                    android:drawablePadding="0dp"
-                    android:contentDescription="@string/settings"
-                    android:drawableStart="@drawable/ic_settings" />
-            </LinearLayout>
+                    <TextView
+                        android:id="@+id/btnCandyBox"
+                        style="@style/TopMenuButton"
+                        android:contentDescription="Candy Box"
+                        android:drawableStart="@drawable/ic_candy_box" />
+
+                    <TextView
+                        android:id="@+id/btnSettings"
+                        style="@style/TopMenuButton"
+                        android:contentDescription="@string/settings"
+                        android:drawableStart="@drawable/ic_settings" />
+                </LinearLayout>
+            </FrameLayout>
 
             <!-- Football Schedule Card Widget (2-Row Prayer-Style Layout: 332dp x 153dp) -->
             <LinearLayout

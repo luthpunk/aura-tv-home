@@ -86,18 +86,18 @@
 
     <!-- Frosted pill, tvOS style. -->
     <style name="TopButtonBase">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">36dp</item>
-        <item name="android:layout_marginStart">8dp</item>
-        <item name="android:paddingStart">10.5dp</item>
-        <item name="android:paddingEnd">10.5dp</item>
-        <item name="android:gravity">center</item>
-        <item name="android:background">@drawable/pill_bg</item>
+        <item name="android:layout_width">32dp</item>
+        <item name="android:layout_height">32dp</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:paddingStart">7dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@null</item>
         <item name="android:textColor">@drawable/pill_text</item>
         <item name="android:textSize">13sp</item>
         <item name="android:fontFamily">@font/outfit</item>
         <item name="android:letterSpacing">0.01</item>
-        <item name="android:drawablePadding">5dp</item>
+        <item name="android:drawablePadding">0dp</item>
         <item name="android:drawableTint">@drawable/pill_text</item>
         <item name="android:shadowColor">#99000000</item>
         <item name="android:shadowDx">0</item>
