@@ -167,6 +167,11 @@ final class Backdrop {
         }
     }
 
+    /** True once a blurred copy of the wallpaper is ready to draw. */
+    static boolean hasBlur() {
+        return blurred != null;
+    }
+
     /** Asks {@code view} to redraw whenever a new blurred copy or glow is ready. */
     static void watch(View view) {
         if (view == null) return;

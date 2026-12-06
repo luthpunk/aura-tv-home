@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -205,13 +206,35 @@ public class AzanActivity extends Activity {
             card.setBackground(dgBg);
             card.setClipToOutline(true);
             card.setElevation(dp(16));
+        } else if (blur) {
+            final float r = dp(24);
+            final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            tintPaint.setColor(0x52121824);
+            final Paint veilPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            veilPaint.setColor(0x16FFFFFF);
+            final GlassRim rim = new GlassRim(1.5f * density, 0xD9FFFFFF, 0x1AFFFFFF, 0.45f);
+            final RectF rect = new RectF();
+            card.setBackground(new Drawable() {
+                @Override
+                public void draw(Canvas canvas) {
+                    rect.set(getBounds());
+                    canvas.drawRoundRect(rect, r, r, tintPaint);
+                    canvas.drawRoundRect(rect, r, r, veilPaint);
+                    float half = rim.paint.getStrokeWidth() / 2f;
+                    rect.inset(half, half);
+                    rim.fit(rect);
+                    canvas.drawRoundRect(rect, r - half, r - half, rim.paint);
+                }
+                @Override public void setAlpha(int alpha) {}
+                @Override public void setColorFilter(ColorFilter colorFilter) {}
+                @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+            });
+            card.setClipToOutline(true);
+            card.setElevation(dp(16));
         } else {
-            GradientDrawable glass = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    blur ? new int[]{0xB81E2430, 0xB8131822} : new int[]{0xEB222834, 0xEB151A24});
-            glass.setCornerRadius(dp(24));
-            glass.setStroke(Math.max(1, dp(1.2f)), 0x52FFFFFF);
-            card.setBackground(glass);
+            GlassDrawable glassBg = new GlassDrawable(card, dp(24), density, null, 0.45f);
+            card.setBackground(glassBg);
+            Backdrop.watch(card);
             card.setClipToOutline(true);
             card.setElevation(dp(16));
         }

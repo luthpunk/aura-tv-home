@@ -108,14 +108,26 @@ public final class TvToast {
             int padV = Math.round(9 * density);
             tv.setPadding(padH, padV, padH, padV);
 
-            // Sleek frosted glass / dark glow pill background
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xEE11141C); // Deep dark sleek translucent
-            bg.setCornerRadius(22 * density);
-            int strokeColor = ThemeManager.isDarkGlow(activity) ? 0x6600F0FF : 0x3DFFFFFF;
-            bg.setStroke(Math.max(1, Math.round(1.0f * density)), strokeColor); // Delicate translucent rim
-            tv.setBackground(bg);
-            tv.setElevation(16 * density);
+            // Theme-matched floating HUD pill background
+            boolean isNeu = ThemeManager.isNeumorphism(activity);
+            boolean isDark = ThemeManager.isDarkGlow(activity);
+            if (isNeu) {
+                tv.setTextColor(ThemeManager.neu(0xFF1F2429));
+                tv.setBackground(new NeumorphicDrawable(22 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+                tv.setElevation(0f);
+            } else if (isDark) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xF208090D);
+                bg.setCornerRadius(22 * density);
+                bg.setStroke(Math.max(1, Math.round(1.15f * density)), 0x6600F0FF);
+                tv.setBackground(bg);
+                tv.setElevation(16 * density);
+            } else {
+                tv.setShadowLayer(3 * density, 0, 1 * density, 0xCC000000);
+                tv.setBackground(new GlassDrawable(tv, 22 * density, density, null, 0.6f));
+                Backdrop.watch(tv);
+                tv.setElevation(12 * density);
+            }
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,

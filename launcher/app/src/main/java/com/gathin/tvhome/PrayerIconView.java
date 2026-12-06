@@ -106,10 +106,12 @@ public class PrayerIconView extends View {
     }
 
     public void setThemeColors(int foreground, int cutout, int gold) {
-        if (this.foregroundColor != foreground || this.cutoutColor != cutout || this.goldColor != gold) {
+        if (this.foregroundColor != foreground || this.cutoutColor != cutout || this.goldColor != gold || this.goldWarmColor != gold) {
             this.foregroundColor = foreground;
             this.cutoutColor = cutout;
             this.goldColor = gold;
+            this.goldWarmColor = gold;
+            this.mosqueHaloShader = null;
             invalidate();
         }
     }
@@ -159,13 +161,14 @@ public class PrayerIconView extends View {
         float cy = oy + s * 0.46f;
         float haloR = s * 0.42f;
 
-        // Soft golden ambient glow behind the mosque dome (cached by view bounds)
+        // Soft theme-matched ambient glow behind the mosque dome (cached by view bounds)
         if (mosqueHaloShader == null || mosqueShaderW != w || mosqueShaderH != h) {
             mosqueShaderW = w;
             mosqueShaderH = h;
+            int rgb = goldColor & 0x00FFFFFF;
             mosqueHaloShader = new RadialGradient(
                     cx, cy, haloR,
-                    new int[]{0x99FFA726, 0x55F59E0B, 0x00F59E0B},
+                    new int[]{0x55000000 | rgb, 0x22000000 | rgb, rgb},
                     new float[]{0.15f, 0.72f, 1.0f},
                     Shader.TileMode.CLAMP
             );

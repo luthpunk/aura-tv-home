@@ -2670,20 +2670,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
             } else {
                 // Pure Frosted Glass
-                StateListDrawable sld = new StateListDrawable();
-                GradientDrawable focused = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x732A3140, 0x731C222E});
-                focused.setCornerRadius(cardRadius);
-                focused.setStroke(Math.max(2, Math.round(1.5f * density)), 0xF2FFFFFF);
-                GradientDrawable normal = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x52252B38, 0x52181C26});
-                normal.setCornerRadius(cardRadius);
-                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x45FFFFFF);
-                sld.addState(new int[]{android.R.attr.state_focused}, focused);
-                sld.addState(new int[]{}, normal);
-                weatherAirQualityView.setBackground(sld);
+                weatherAirQualityView.setBackground(createGlassCardStateDrawable(weatherAirQualityView, cardRadius, 0.45f));
 
                 if (weaHourlyBox != null) {
                     GradientDrawable hBg = new GradientDrawable();
@@ -2789,20 +2776,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         new NeumorphicDrawable(minRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
                 weatherPillMinimalView.setBackground(sld);
             } else {
-                StateListDrawable sld = new StateListDrawable();
-                GradientDrawable focused = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x732A3140, 0x731C222E});
-                focused.setCornerRadius(minRadius);
-                focused.setStroke(Math.max(2, Math.round(1.5f * density)), 0xF2FFFFFF);
-                GradientDrawable normal = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x4D2A3244, 0x3D1E2432});
-                normal.setCornerRadius(minRadius);
-                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x38FFFFFF);
-                sld.addState(new int[]{android.R.attr.state_focused}, focused);
-                sld.addState(new int[]{}, normal);
-                weatherPillMinimalView.setBackground(sld);
+                weatherPillMinimalView.setBackground(createGlassCardStateDrawable(weatherPillMinimalView, minRadius, 0.6f));
             }
             if (minWeaTemp != null) {
                 minWeaTemp.setTextColor(isNeu ? ThemeManager.neu(0xFF1F2429) : 0xFFFFFFFF);
@@ -2881,20 +2855,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     tp.setBackground(new NeumorphicDrawable(tp == footballLiveScore ? (10f * density) : pillRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
                 }
             } else {
-                StateListDrawable sld = new StateListDrawable();
-                GradientDrawable focused = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x732A3140, 0x731C222E});
-                focused.setCornerRadius(cardRadius);
-                focused.setStroke(Math.max(2, Math.round(1.5f * density)), 0xF2FFFFFF);
-                GradientDrawable normal = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x52252B38, 0x52181C26});
-                normal.setCornerRadius(cardRadius);
-                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x45FFFFFF);
-                sld.addState(new int[]{android.R.attr.state_focused}, focused);
-                sld.addState(new int[]{}, normal);
-                footballCardView.setBackground(sld);
+                footballCardView.setBackground(createGlassCardStateDrawable(footballCardView, cardRadius, 0.45f));
 
                 if (footballRowsContainer != null) {
                     GradientDrawable rBg = new GradientDrawable();
@@ -2967,16 +2928,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 sld.addState(new int[]{}, new NeumorphicDrawable(minRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
                 footballPillMinimalView.setBackground(sld);
             } else {
-                StateListDrawable sld = new StateListDrawable();
-                GradientDrawable focused = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x732A3140, 0x731C222E});
-                focused.setCornerRadius(minRadius);
-                focused.setStroke(Math.max(2, Math.round(1.5f * density)), 0xF2FFFFFF);
-                GradientDrawable normal = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x4D2A3244, 0x3D1E2432});
-                normal.setCornerRadius(minRadius);
-                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x38FFFFFF);
-                sld.addState(new int[]{android.R.attr.state_focused}, focused);
-                sld.addState(new int[]{}, normal);
-                footballPillMinimalView.setBackground(sld);
+                footballPillMinimalView.setBackground(new GlassDrawable(footballPillMinimalView, minRadius, density, null, 0.6f));
+                Backdrop.watch(footballPillMinimalView);
             }
             if (footballMarqueeText != null) {
                 footballMarqueeText.setTextColor(isNeu ? ThemeManager.neu(0xFF1F2429) : 0xFFFFFFFF);
@@ -3959,20 +3912,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         new NeumorphicDrawable(topRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
                 prayerTopCard.setBackground(sld);
             } else {
-                StateListDrawable sld = new StateListDrawable();
-                GradientDrawable focused = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x732A3140, 0x731C222E});
-                focused.setCornerRadius(topRadius);
-                focused.setStroke(Math.max(2, Math.round(1.5f * density)), 0xF2FFFFFF);
-                GradientDrawable normal = new GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        new int[]{0x59252B38, 0x52181C26});
-                normal.setCornerRadius(topRadius);
-                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x55FFFFFF);
-                sld.addState(new int[]{android.R.attr.state_focused}, focused);
-                sld.addState(new int[]{}, normal);
-                prayerTopCard.setBackground(sld);
+                prayerTopCard.setBackground(createGlassCardStateDrawable(prayerTopCard, topRadius, 0.45f));
             }
         }
 
@@ -4040,6 +3980,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return 0xFFFFFFFF;
     }
 
+    /** Frosted Glass StateListDrawable for focusable widgets: live blurred GlassDrawable + crisp focus ring. */
+    private StateListDrawable createGlassCardStateDrawable(View owner, float radius, float reach) {
+        StateListDrawable sld = new StateListDrawable();
+        GlassDrawable normal = new GlassDrawable(owner, radius, density, null, reach);
+        GradientDrawable focusOverlay = new GradientDrawable();
+        focusOverlay.setCornerRadius(radius);
+        focusOverlay.setColor(0x1EFFFFFF);
+        focusOverlay.setStroke(Math.max(2, Math.round(1.6f * density)), 0xF2FFFFFF);
+        android.graphics.drawable.LayerDrawable focused = new android.graphics.drawable.LayerDrawable(
+                new Drawable[]{new GlassDrawable(owner, radius, density, null, reach), focusOverlay});
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(new int[]{}, normal);
+        Backdrop.watch(owner);
+        return sld;
+    }
+
     private void stylePrayerSlotsTheme() {
         boolean isDark = ThemeManager.isDarkGlow(this);
         boolean isNeu = ThemeManager.isNeumorphism(this);
@@ -4073,12 +4029,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), 0xFF00F0FF);
                         slot.setBackground(activeBg);
                     } else {
-                        GradientDrawable activeBg = new GradientDrawable(
+                        GradientDrawable activeOverlay = new GradientDrawable(
                                 GradientDrawable.Orientation.TL_BR,
-                                new int[]{0x4DFFFFFF, 0x28FFFFFF});
-                        activeBg.setCornerRadius(slotRadius);
-                        activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), 0xE6FFFFFF);
-                        slot.setBackground(activeBg);
+                                new int[]{0x38FFFFFF, 0x1EFFFFFF});
+                        activeOverlay.setCornerRadius(slotRadius);
+                        activeOverlay.setStroke(Math.max(1, Math.round(1.4f * density)), 0xE6FFFFFF);
+                        slot.setBackground(new android.graphics.drawable.LayerDrawable(
+                                new Drawable[]{new GlassDrawable(slot, slotRadius, density, null, 0.6f), activeOverlay}));
+                        Backdrop.watch(slot);
                     }
                 } else if (isDark) {
                     GradientDrawable sBg = new GradientDrawable();
@@ -4089,12 +4047,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 } else if (isNeu) {
                     slot.setBackground(new NeumorphicDrawable(slotRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
                 } else {
-                    GradientDrawable sBg = new GradientDrawable(
-                            GradientDrawable.Orientation.TL_BR,
-                            new int[]{0x52252B38, 0x4A181C26});
-                    sBg.setCornerRadius(slotRadius);
-                    sBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x4DFFFFFF);
-                    slot.setBackground(sBg);
+                    slot.setBackground(new GlassDrawable(slot, slotRadius, density, null, 0.6f));
+                    Backdrop.watch(slot);
                 }
                 // Preserve exact slot padding so stroke/drawable changes never deform any slot.
                 slot.setPadding(padH, padV, padH, padV);
@@ -4196,8 +4150,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (minWeaAqi != null) {
             String aqiStatusText = fw.aqiStatus != null && !fw.aqiStatus.isEmpty() ? (" " + fw.aqiStatus) : "";
             minWeaAqi.setText("AQI " + fw.aqi + aqiStatusText);
-            int aqiColor = fw.aqiColor != 0 ? fw.aqiColor : WeatherAirQuality.getAqiColor(fw.aqi, isNeu);
-            minWeaAqi.setTextColor(aqiColor);
+            minWeaAqi.setTextColor(WeatherAirQuality.getAqiColor(fw.aqi, isNeu));
         }
     }
 
@@ -5303,17 +5256,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         if (isNeu) {
             card.setBackground(new NeumorphicDrawable(22 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
-        } else {
+        } else if (isDark) {
             GradientDrawable cardBg = new GradientDrawable();
             cardBg.setCornerRadius(22 * density);
-            if (isDark) {
-                cardBg.setColor(0xF50B0E16);
-                cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x4400F0FF);
-            } else {
-                cardBg.setColor(0xEB101624);
-                cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x40FFFFFF);
-            }
+            cardBg.setColor(0xF50B0E16);
+            cardBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0x4400F0FF);
             card.setBackground(cardBg);
+        } else {
+            GlassDrawable glassBg = new GlassDrawable(card, 22 * density, density, null, 0.45f);
+            card.setBackground(glassBg);
+            Backdrop.watch(card);
         }
 
         int textPrimary = isNeu ? ThemeManager.neu(0xFF2B3036) : 0xFFFFFFFF;
@@ -5710,7 +5662,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int dialogW = Math.min(Math.round(520 * density), root.getWidth() - Math.round(64 * density));
             win.setLayout(dialogW, ViewGroup.LayoutParams.WRAP_CONTENT);
             win.setBackgroundDrawableResource(android.R.color.transparent);
-            win.setDimAmount(0.55f);
+            win.setDimAmount(isDark ? 0.55f : (isNeu ? 0.35f : 0.42f));
         }
         dialog.show();
         (isClubTab[0] ? tabClub : tabLeague).requestFocus();
@@ -7295,7 +7247,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         colDivLp.rightMargin = (int) (14 * density);
         twoCols.addView(colDivider, colDivLp);
 
-        // --- RIGHT COLUMN: Pengaturan Umum, Audio, Pratinjau & Tutup ---
+        // --- RIGHT COLUMN: Pengaturan Umum, Audio & Pratinjau ---
         LinearLayout rightCol = new LinearLayout(this);
         rightCol.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
@@ -7461,26 +7413,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF0284C7})
                         : (isDark ? new int[]{0xFF00F0FF, 0xB300F0FF} : new int[]{0xFFFFFFFF, 0xCC38BDF8})));
         rightCol.addView(testRow);
-
-        final TextView closeTag = new TextView(this);
-        LinearLayout closeRow = createDialogRow(
-                "Tutup",
-                null,
-                closeTag,
-                null,
-                () -> {
-                    SoundEffects.playSelect();
-                    if (dialogHolder[0] != null) dialogHolder[0].dismiss();
-                }
-        );
-        closeTag.setText("Keluar");
-        closeTag.setTextSize(12);
-        closeTag.setTypeface(outfit, Typeface.NORMAL);
-        closeTag.setFontVariationSettings("'wght' 400");
-        closeTag.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}},
-                isNeu ? ThemeManager.neu(new int[]{0xFF1F2429, 0xFF5A626E})
-                        : (isDark ? new int[]{0xFF00F0FF, 0x80FFFFFF} : new int[]{0xFFFFFFFF, 0x80FFFFFF})));
-        rightCol.addView(closeRow);
 
         twoCols.addView(rightCol);
         scroll.addView(twoCols);
@@ -8498,7 +8430,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 } else if (info.packageName.contains("youtube") || info.packageName.contains("cobalt")) {
                     cardEqualizerView.setWaveColor(0xFFFF3344);
                 } else {
-                    cardEqualizerView.setWaveColor(0xFF00F0FF);
+                    cardEqualizerView.setWaveColor(0xFFFFFFFF);
                 }
             }
         }
@@ -9273,14 +9205,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     NeumorphicDrawable dialogBg = new NeumorphicDrawable(22 * d, d, NeumorphicDrawable.MODE_EXTRUDED, false);
                     dialog.getWindow().setBackgroundDrawable(dialogBg);
                 } else {
-                    GradientDrawable dialogBg = new GradientDrawable(
-                            GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[]{0xCC1A2130, 0xBF101624}
-                    );
-                    dialogBg.setCornerRadius(22 * d);
-                    dialogBg.setStroke(Math.max(1, Math.round(1.5f * d)), 0x55FFFFFF);
+                    View decor = dialog.getWindow().getDecorView();
+                    GlassDrawable dialogBg = new GlassDrawable(decor, 22 * d, d, null, 0.45f);
                     dialog.getWindow().setBackgroundDrawable(dialogBg);
-                    dialog.getWindow().setDimAmount(0.50f);
+                    Backdrop.watch(decor);
+                    dialog.getWindow().setDimAmount(0.42f);
                 }
             }
             Typeface outfit = ctx.getResources().getFont(R.font.outfit);
@@ -10097,7 +10026,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         showAsiaCountryDialog();
     }
 
-    /** Shows an Apple TV-style popup with Hijri date, sync status, manual minute correction, and Adzan settings. */
+    /** Shows an Apple TV-style popup with Hijri date and Adzan settings. */
     private void showPrayerPopup() {
         if (openMenu != null) return;
         SoundEffects.playSelect();
@@ -10111,31 +10040,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Date row: Islamic Hijri (read-only info row)
         addInputRow(rows, close, R.drawable.ic_info, "Hijriah : " + PrayerTimes.getHijriDate(), -1, null);
 
-        // Sync source & active city row (read-only info row)
-        String sourceSummary = PrayerTimes.getSyncSourceSummary(this)
-                + (PrayerTimes.hasAnyMinuteOffset(this) ? " • Koreksi" : "");
-        addInputRow(rows, close, R.drawable.ic_location, "Sumber : " + sourceSummary, -1, null);
-
         addSeparator(rows);
-
-        // Force re-sync row
-        addInputRow(rows, close, R.drawable.ic_restart, "Sinkronkan Ulang Jadwal", -1, () -> {
-            SoundEffects.playSelect();
-            closeMenu(false);
-            showToast("Menyinkronkan jadwal sholat...");
-            PrayerTimes.forceSync(MainActivity.this, () -> {
-                updatePrayerTimes();
-                Azan.schedule(MainActivity.this, AppLocationManager.getLocationName(MainActivity.this));
-                showToast("Jadwal diperbarui • " + PrayerTimes.getSyncSourceSummary(MainActivity.this));
-            }, () -> showToast("Gagal sinkronkan jadwal (cek koneksi)"));
-        });
-
-        // Manual minute offset row
-        addInputRow(rows, close, R.drawable.ic_settings, "Koreksi Waktu Sholat (± Menit)", -1, () -> {
-            SoundEffects.playSelect();
-            closeMenu(false);
-            showPrayerOffsetDialog(null);
-        });
 
         // Pengaturan Adzan shortcut
         addInputRow(rows, close, R.drawable.ic_azan, "Pengaturan & Pilihan Adzan ▶", -1, () -> {
@@ -11922,6 +11827,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (card == null) return;
 
         View panel = getLayoutInflater().inflate(R.layout.dialog_card_prompt, root, false);
+        boolean isNeuPrompt = ThemeManager.isNeumorphism(this);
+        boolean isDarkPrompt = ThemeManager.isDarkGlow(this);
+        if (isNeuPrompt) {
+            panel.setBackground(new NeumorphicDrawable(20 * density, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+            int neuPrimary = ThemeManager.neu(0xFF2B3036);
+            int neuSecondary = ThemeManager.neu(0xFF4A525D);
+            for (int id : new int[]{R.id.title, R.id.body, R.id.names, R.id.hint, R.id.identity}) {
+                TextView tv = panel.findViewById(id);
+                if (tv != null) {
+                    tv.setTextColor(id == R.id.title ? neuPrimary : neuSecondary);
+                    tv.setShadowLayer(0, 0, 0, 0);
+                }
+            }
+        } else if (isDarkPrompt) {
+            GradientDrawable promptBg = new GradientDrawable();
+            promptBg.setColor(0xF508090D);
+            promptBg.setCornerRadius(20 * density);
+            promptBg.setStroke(Math.max(1, Math.round(1.15f * density)), 0x3800F0FF);
+            panel.setBackground(promptBg);
+        } else {
+            GlassDrawable promptGlass = new GlassDrawable(panel, 20 * density, density, null, 0.45f);
+            panel.setBackground(promptGlass);
+            Backdrop.watch(panel);
+        }
         ((TextView) panel.findViewById(R.id.title)).setText(getString(R.string.card_prompt_title, card.appLabel));
         ((TextView) panel.findViewById(R.id.body)).setText(card.state == Cards.State.RESIGNED
                 ? getString(R.string.card_prompt_resigned, card.appLabel)
@@ -11944,7 +11873,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout((int) (440 * density), ViewGroup.LayoutParams.WRAP_CONTENT);
-            w.setDimAmount(0.6f);
+            w.setDimAmount(isDarkPrompt ? 0.6f : (isNeuPrompt ? 0.35f : 0.42f));
         }
         // One decision per prompt: the buttons and Back (cancel) all end here.
         final boolean[] decided = {false};

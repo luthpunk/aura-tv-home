@@ -74,13 +74,9 @@ public final class CitySearchDialog {
             dialogBg.setStroke(Math.max(1, dp(1.15f, density)), 0x3800F0FF);
             root.setBackground(dialogBg);
         } else {
-            GradientDrawable dialogBg = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xD9252B38, 0xD9191E2A}
-            );
-            dialogBg.setCornerRadius(dp(20, density));
-            dialogBg.setStroke(dp(1.5f, density), 0x66FFFFFF);
-            root.setBackground(dialogBg);
+            GlassDrawable glassBg = new GlassDrawable(root, dp(20, density), density, null, 0.45f);
+            root.setBackground(glassBg);
+            Backdrop.watch(root);
         }
 
         // Header Row: Title + Current City Subtitle
@@ -407,6 +403,7 @@ public final class CitySearchDialog {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setDimAmount(isDark ? 0.55f : (isNeu ? 0.35f : 0.42f));
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();
             int targetWidth = Math.min(dp(420, density), (int) (dm.widthPixels * 0.88f));
             window.setLayout(targetWidth, WindowManager.LayoutParams.WRAP_CONTENT);

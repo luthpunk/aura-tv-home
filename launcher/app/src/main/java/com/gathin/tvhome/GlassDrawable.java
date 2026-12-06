@@ -18,10 +18,12 @@ import androidx.annotation.NonNull;
 final class GlassDrawable extends Drawable {
 
     private static final int VEIL_ALPHA = 0x14;
+    private static final int FALLBACK_ALPHA = 0xC8;
     private final View owner;
     private final float radius;
     private final Backdrop.Fill fill = new Backdrop.Fill();
     private final Paint veil = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fallbackFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final GlassRim rim;
     private final Glider highlight;
     /** Paints the focus shape over the glass (a menu), rather than fading the glass for it (a pill). */
@@ -51,6 +53,7 @@ final class GlassDrawable extends Drawable {
         this.highlight = highlight;
         this.radius = radius;
         veil.setColor(0xFFFFFF | VEIL_ALPHA << 24);
+        fallbackFill.setColor(0x161B26 | FALLBACK_ALPHA << 24);
         rim = new GlassRim(1.5f * density, 0xD9FFFFFF, 0x1AFFFFFF, reach);
     }
 
@@ -68,7 +71,12 @@ final class GlassDrawable extends Drawable {
         }
         float glass = (1f - covered) * fade;
         if (glass > 0f) {
-            fill.draw(canvas, owner, rect, radius, glass);
+            if (Backdrop.hasBlur()) {
+                fill.draw(canvas, owner, rect, radius, glass);
+            } else {
+                fallbackFill.setAlpha(Math.round(FALLBACK_ALPHA * glass));
+                canvas.drawRoundRect(rect, radius, radius, fallbackFill);
+            }
             veil.setAlpha(Math.round(VEIL_ALPHA * glass));
             canvas.drawRoundRect(rect, radius, radius, veil);
             if (paintsShape && highlight != null && highlight.isShowing()) {
