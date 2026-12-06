@@ -18,10 +18,12 @@ import androidx.annotation.NonNull;
 final class GlassDrawable extends Drawable {
 
     private static final int VEIL_ALPHA = 0x14;
+    private static final int SMOKED_ALPHA = 0x42;
     private static final int FALLBACK_ALPHA = 0xC8;
     private final View owner;
     private final float radius;
     private final Backdrop.Fill fill = new Backdrop.Fill();
+    private final Paint smoked = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint veil = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fallbackFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final GlassRim rim;
@@ -52,6 +54,7 @@ final class GlassDrawable extends Drawable {
         this.owner = owner;
         this.highlight = highlight;
         this.radius = radius;
+        smoked.setColor(0x0B101A | SMOKED_ALPHA << 24);
         veil.setColor(0xFFFFFF | VEIL_ALPHA << 24);
         fallbackFill.setColor(0x161B26 | FALLBACK_ALPHA << 24);
         rim = new GlassRim(1.5f * density, 0xD9FFFFFF, 0x1AFFFFFF, reach);
@@ -73,6 +76,8 @@ final class GlassDrawable extends Drawable {
         if (glass > 0f) {
             if (Backdrop.hasBlur()) {
                 fill.draw(canvas, owner, rect, radius, glass);
+                smoked.setAlpha(Math.round(SMOKED_ALPHA * glass));
+                canvas.drawRoundRect(rect, radius, radius, smoked);
             } else {
                 fallbackFill.setAlpha(Math.round(FALLBACK_ALPHA * glass));
                 canvas.drawRoundRect(rect, radius, radius, fallbackFill);

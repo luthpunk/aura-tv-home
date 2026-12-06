@@ -1763,13 +1763,12 @@ public final class FootballScheduleManager {
         Collections.sort(list, (a, b) -> {
             if (a.isLive != b.isLive) return a.isLive ? -1 : 1;
             if (a.isFinished != b.isFinished) return a.isFinished ? 1 : -1;
-            long dayA = a.timestamp / (24 * 3600_000L);
-            long dayB = b.timestamp / (24 * 3600_000L);
-            if (dayA != dayB) return Long.compare(dayA, dayB);
-            boolean bigA = isBigMatch(a.homeTeam, a.awayTeam);
-            boolean bigB = isBigMatch(b.homeTeam, b.awayTeam);
-            if (bigA != bigB) return bigA ? -1 : 1;
-            return Long.compare(a.timestamp, b.timestamp);
+            if (a.isFinished) {
+                return Long.compare(b.timestamp, a.timestamp);
+            }
+            long ta = a.timestamp > 0 ? a.timestamp : Long.MAX_VALUE;
+            long tb = b.timestamp > 0 ? b.timestamp : Long.MAX_VALUE;
+            return Long.compare(ta, tb);
         });
     }
 
@@ -2054,6 +2053,7 @@ public final class FootballScheduleManager {
                         o.optString("awayLogo", "")
                 ));
             }
+            sortMatches(list);
             synchronized (MATCH_CACHE_LOCK) {
                 sCachedJsonStr = json;
                 sCachedMatches = Collections.unmodifiableList(list);
