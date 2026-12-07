@@ -136,9 +136,9 @@ public class EqualizerWaveView extends View {
 
             float barH = Math.max(barWidth, h * ratio);
             float left = startX + i * (barWidth + spacing);
-            float top = h - barH;
+            float top = (h - barH) / 2f;
             float right = left + barWidth;
-            float bottom = h;
+            float bottom = top + barH;
 
             rect.set(left, top, right, bottom);
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint);
