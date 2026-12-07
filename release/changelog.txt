@@ -4,4 +4,5 @@
 - Mode Screensaver baru: Hitam Pekat dan Wallpaper Aktif.
 - Pilihan Dock 6, 7, dan 8 aplikasi, Opsi menyembunyikan preview baris kedua.
 - Opsi kunci wallpaper (Ganti Otomatis).
+- Sync dan penyesuaian jadwal sholat manual.
 - Perbaikan bug lainnya
