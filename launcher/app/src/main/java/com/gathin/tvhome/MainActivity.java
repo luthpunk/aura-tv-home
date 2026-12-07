@@ -3290,12 +3290,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int vPad = (COLUMNS >= 7) ? Math.round(4 * density) : (COLUMNS >= 6 ? Math.round(6 * density) : Math.round(8 * density));
         int itemH = AppAdapter.itemHeightPx(tileH, density, COLUMNS);
         int dockRow = itemH + (int) ((6 + 12) * density);   // item height plus DockDecoration offsets
-        // Intipan baris kedua persis 1/4 (25%) dari tinggi kartu baris kedua di semua opsi (5, 6, 7 aplikasi)
-        int cardPeek = Math.round(tileH * 0.25f);
-        int want = Math.max(0, h - dockRow - vPad - cardPeek);
+        boolean showSecondRowPreview = isDockSecondRowPreviewEnabled();
+        // Intipan baris kedua 25% saat On; sembunyikan sepenuhnya di bawah layar saat Off
+        int cardPeek = showSecondRowPreview ? Math.round(tileH * 0.25f) : 0;
+        int want = showSecondRowPreview
+                ? Math.max(0, h - dockRow - vPad - cardPeek)
+                : Math.max(0, h - dockRow + Math.round(6 * density));
         if (grid.getPaddingTop() == want) return true;
         grid.setPadding(grid.getPaddingLeft(), want, grid.getPaddingRight(), grid.getPaddingBottom());
         return false;
+    }
+
+    private boolean isDockSecondRowPreviewEnabled() {
+        return getSharedPreferences("dock_prefs", MODE_PRIVATE).getBoolean("second_row_preview", true);
+    }
+
+    private void setDockSecondRowPreviewEnabled(boolean enabled) {
+        getSharedPreferences("dock_prefs", MODE_PRIVATE).edit().putBoolean("second_row_preview", enabled).apply();
+        parkDock();
+        if (grid != null) {
+            grid.scrollToPosition(0);
+            grid.requestLayout();
+            grid.invalidate();
+        }
+        alignTopButtons();
     }
 
     /**
@@ -6138,29 +6156,32 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void buildDockSubMenu(FrameLayout panel, LinearLayout rows) {
         addInputRow(rows, null, R.drawable.ic_back, "Kembali", -1, () -> popMenuSubPage(panel, rows));
 
-        int currentCols = COLUMNS;
-        int[][] options = {
-            {6, 6},
-            {7, 7},
-            {8, 8}
-        };
-        String[] labels = {
-            "6 Aplikasi (Standar)",
-            "7 Aplikasi (Sedang)",
-            "8 Aplikasi (Kompak)"
-        };
+        // Menu 1: Pilihan jumlah aplikasi sebaris (klik langsung ganti: 6 -> 7 -> 8 -> 6, default 6)
+        final View[] rowColsHolder = new View[1];
+        rowColsHolder[0] = addInputRow(rows, null, R.drawable.ic_dock,
+                "Aplikasi Sebaris : " + COLUMNS + " Aplikasi", -1, () -> {
+            SoundEffects.playSelect();
+            int nextCols = (COLUMNS == 6) ? 7 : (COLUMNS == 7 ? 8 : 6);
+            applyDockColumns(nextCols);
+            if (rowColsHolder[0] != null) {
+                TextView st = rowColsHolder[0].findViewById(R.id.status);
+                if (st != null) st.setText(nextCols + " Aplikasi");
+            }
+        });
 
-        for (int i = 0; i < options.length; i++) {
-            final int cols = options[i][0];
-            String label = labels[i];
-            boolean isActive = (cols == currentCols);
-            String title = label + (isActive ? " : Aktif" : "");
-            addInputRow(rows, null, 0, title, -1, () -> {
-                SoundEffects.playSelect();
-                applyDockColumns(cols);
-                closeMenuAndFocusApp();
-            });
-        }
+        // Menu 2: Preview baris kedua (On / Off)
+        final View[] rowPreviewHolder = new View[1];
+        rowPreviewHolder[0] = addInputRow(rows, null, R.drawable.ic_livetv,
+                "Preview Baris ke-2 : " + (isDockSecondRowPreviewEnabled() ? "On" : "Off"), -1, () -> {
+            SoundEffects.playSelect();
+            boolean nextPreview = !isDockSecondRowPreviewEnabled();
+            setDockSecondRowPreviewEnabled(nextPreview);
+            if (rowPreviewHolder[0] != null) {
+                TextView st = rowPreviewHolder[0].findViewById(R.id.status);
+                if (st != null) st.setText(nextPreview ? "On" : "Off");
+            }
+            showToast(nextPreview ? "Preview baris ke-2 : On" : "Preview baris ke-2 : Off");
+        });
     }
 
     private void applyDockColumns(int cols) {
