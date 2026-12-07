@@ -512,7 +512,7 @@
             <!-- Compact Rectangular Weather & Air Quality Widget Card (centered between Clock and Row-1 App Title) -->
             <LinearLayout
                 android:id="@+id/weatherAirQuality"
-                android:layout_width="332dp"
+                android:layout_width="300dp"
                 android:layout_height="wrap_content"
                 android:layout_below="@id/leftBlock"
                 android:layout_alignParentStart="true"
@@ -522,8 +522,8 @@
                 android:clickable="true"
                 android:descendantFocusability="blocksDescendants"
                 android:background="@drawable/weather_pill_bg"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:paddingTop="11dp"
                 android:paddingBottom="11dp"
                 android:clipChildren="false"
@@ -541,7 +541,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginEnd="10dp"
+                        android:layout_marginEnd="7dp"
                         android:orientation="vertical">
 
                         <TextView
@@ -578,18 +578,18 @@
 
                             <ImageView
                                 android:id="@+id/weaMainIcon"
-                                android:layout_width="54dp"
-                                android:layout_height="42dp"
+                                android:layout_width="48dp"
+                                android:layout_height="38dp"
                                 android:scaleType="fitStart" />
 
                             <TextView
                                 android:id="@+id/weaMainTemp"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
+                                android:layout_marginStart="5dp"
                                 android:text="29°"
                                 android:textColor="#FFFFFFFF"
-                                android:textSize="38sp"
+                                android:textSize="34sp"
                                 android:fontFamily="@font/outfit"
                                 android:fontVariationSettings="'wght' 700"
                                 android:letterSpacing="-0.03"
@@ -603,7 +603,7 @@
                             android:layout_marginTop="2dp"
                             android:text="Cerah Berawan"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="14.5sp"
+                            android:textSize="13.5sp"
                             android:fontFamily="@font/outfit"
                             android:fontVariationSettings="'wght' 700"
                             android:includeFontPadding="false"
@@ -616,8 +616,8 @@
                         android:id="@+id/weaHourlyBox"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingStart="7dp"
-                        android:paddingEnd="7dp"
+                        android:paddingStart="5dp"
+                        android:paddingEnd="5dp"
                         android:paddingTop="8dp"
                         android:paddingBottom="8dp"
                         android:orientation="horizontal"
@@ -626,8 +626,8 @@
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="5dp"
+                            android:paddingStart="3dp"
+                            android:paddingEnd="4dp"
                             android:gravity="center_horizontal"
                             android:orientation="vertical">
                             <TextView
@@ -668,8 +668,8 @@
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:paddingStart="5dp"
-                            android:paddingEnd="5dp"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
                             android:gravity="center_horizontal"
                             android:orientation="vertical">
                             <TextView
@@ -710,8 +710,8 @@
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:paddingStart="5dp"
-                            android:paddingEnd="4dp"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="3dp"
                             android:gravity="center_horizontal"
                             android:orientation="vertical">
                             <TextView
@@ -745,13 +745,13 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Bottom Section: 1 Row of 2 Pills (AQI & Peluang Hujan) inside Subtle Tray -->
+                <!-- Bottom Section: 2 Direct Side-by-Side Pills (AQI & Peluang Hujan, no outer wrapper tray) -->
                 <LinearLayout
                     android:id="@+id/weaBottomTray"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:padding="5dp"
+                    android:layout_marginTop="9dp"
+                    android:padding="0dp"
                     android:orientation="horizontal"
                     android:clipChildren="false"
                     android:clipToPadding="false">
@@ -761,14 +761,14 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginEnd="7dp"
                         android:drawableStart="@drawable/ic_wea_leaf"
                         android:drawablePadding="5dp"
                         android:gravity="center_vertical"
                         android:paddingStart="9dp"
                         android:paddingEnd="7dp"
-                        android:paddingTop="4.5dp"
-                        android:paddingBottom="4.5dp"
+                        android:paddingTop="5.5dp"
+                        android:paddingBottom="5.5dp"
                         android:text="AQI 35 • Baik"
                         android:textColor="#E6FFFFFF"
                         android:textSize="10sp"
@@ -788,8 +788,8 @@
                         android:gravity="center_vertical"
                         android:paddingStart="9dp"
                         android:paddingEnd="7dp"
-                        android:paddingTop="4.5dp"
-                        android:paddingBottom="4.5dp"
+                        android:paddingTop="5.5dp"
+                        android:paddingBottom="5.5dp"
                         android:text="Peluang Hujan 20%"
                         android:textColor="#E6FFFFFF"
                         android:textSize="10sp"
@@ -925,16 +925,16 @@
                         android:focusable="false"
                         android:clickable="false" />
 
-                    <!-- Track Title & Artist -->
+                    <!-- Track Title & Artist (centered so short titles look balanced inside 260dp capsule) -->
                     <LinearLayout
                         android:id="@+id/cardTrackInfo"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="match_parent"
                         android:layout_marginStart="6dp"
-                        android:paddingStart="1dp"
-                        android:paddingEnd="1dp"
-                        android:gravity="center_vertical"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:gravity="center"
                         android:orientation="vertical"
                         android:focusable="false"
                         android:clickable="false">
@@ -943,6 +943,7 @@
                             android:id="@+id/cardTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
                             android:text="Judul Lagu"
                             android:textColor="#FFFFFFFF"
                             android:textSize="12sp"
@@ -956,6 +957,7 @@
                             android:id="@+id/cardSubtitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
                             android:text="Spotify"
                             android:textColor="#B3FFFFFF"
                             android:textSize="9.5sp"
@@ -1037,10 +1039,10 @@
                 </LinearLayout>
             </FrameLayout>
 
-            <!-- Football Schedule Card Widget (2-Row Prayer-Style Layout: 332dp x 153dp) -->
+            <!-- Football Schedule Card Widget (2-Row Prayer-Style Layout: 300dp x 153dp) -->
             <LinearLayout
                 android:id="@+id/footballCardView"
-                android:layout_width="332dp"
+                android:layout_width="300dp"
                 android:layout_height="153dp"
                 android:layout_below="@id/leftBlock"
                 android:layout_alignParentEnd="true"
@@ -1062,8 +1064,8 @@
                     android:clickable="true"
                     android:gravity="center_vertical"
                     android:orientation="vertical"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
                     android:paddingTop="7dp"
                     android:paddingBottom="7dp"
                     android:clipChildren="false"
@@ -1133,9 +1135,9 @@
 
                         <ImageView
                             android:id="@+id/footballLiveHomeLogo"
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:layout_marginStart="6dp"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="5dp"
                             android:contentDescription="@null"
                             android:scaleType="fitCenter" />
 
@@ -1143,17 +1145,17 @@
                             android:id="@+id/footballLiveScore"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minWidth="60dp"
-                            android:layout_marginStart="7dp"
-                            android:layout_marginEnd="7dp"
-                            android:paddingStart="9dp"
-                            android:paddingEnd="9dp"
+                            android:minWidth="54dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginEnd="6dp"
+                            android:paddingStart="7dp"
+                            android:paddingEnd="7dp"
                             android:paddingTop="4dp"
                             android:paddingBottom="4dp"
                             android:gravity="center"
                             android:text="•••"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="12sp"
+                            android:textSize="11.5sp"
                             android:fontFamily="@font/outfit"
                             android:fontVariationSettings="'wght' 800"
                             android:textStyle="bold"
@@ -1162,9 +1164,9 @@
 
                         <ImageView
                             android:id="@+id/footballLiveAwayLogo"
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="5dp"
                             android:contentDescription="@null"
                             android:scaleType="fitCenter" />
 
@@ -1217,7 +1219,7 @@
             <!-- Prayer Times Card Widget (Same footprint as Football Large: 332dp x 153dp) -->
             <LinearLayout
                 android:id="@+id/prayerCardView"
-                android:layout_width="332dp"
+                android:layout_width="300dp"
                 android:layout_height="153dp"
                 android:layout_below="@id/leftBlock"
                 android:layout_alignParentStart="true"
@@ -1240,23 +1242,23 @@
                     android:orientation="horizontal"
                     android:clipChildren="false"
                     android:clipToPadding="false"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
                     android:paddingTop="5dp"
                     android:paddingBottom="5dp">
 
                     <com.gathin.tvhome.PrayerIconView
                         android:id="@+id/prayerMosqueIcon"
-                        android:layout_width="64dp"
-                        android:layout_height="60dp"
+                        android:layout_width="54dp"
+                        android:layout_height="52dp"
                         android:tag="mosque" />
 
                     <View
                         android:id="@+id/prayerDiv1"
                         android:layout_width="1dp"
                         android:layout_height="46dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginStart="5dp"
+                        android:layout_marginEnd="5dp"
                         android:background="#33FFFFFF" />
 
                     <LinearLayout
@@ -1328,12 +1330,12 @@
                         android:id="@+id/prayerDiv2"
                         android:layout_width="1dp"
                         android:layout_height="46dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginStart="5dp"
+                        android:layout_marginEnd="5dp"
                         android:background="#33FFFFFF" />
 
                     <LinearLayout
-                        android:layout_width="78dp"
+                        android:layout_width="70dp"
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:orientation="vertical">

@@ -2657,11 +2657,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     weaHourlyBox.setBackground(hBg);
                 }
                 if (weaBottomTray != null) {
-                    GradientDrawable tBg = new GradientDrawable();
-                    tBg.setColor(0xFF0E1018);
-                    tBg.setCornerRadius(trayRadius);
-                    tBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x1E00F0FF);
-                    weaBottomTray.setBackground(tBg);
+                    weaBottomTray.setBackground(null);
                 }
                 for (TextView p : new TextView[]{weaPillAqi, weaPillHum, weaPillWind, weaPillRain}) {
                     if (p == null) continue;
@@ -2683,11 +2679,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     weaHourlyBox.setBackground(new NeumorphicDrawable(wellRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
                 }
                 if (weaBottomTray != null) {
-                    weaBottomTray.setBackground(new NeumorphicDrawable(trayRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
+                    weaBottomTray.setBackground(null);
                 }
                 for (TextView p : new TextView[]{weaPillAqi, weaPillHum, weaPillWind, weaPillRain}) {
                     if (p == null) continue;
-                    p.setBackground(new NeumorphicDrawable(pillRadius, density, NeumorphicDrawable.MODE_EXTRUDED, false));
+                    p.setBackground(new NeumorphicDrawable(pillRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
                 }
             } else {
                 // Pure Frosted Glass
@@ -2701,11 +2697,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     weaHourlyBox.setBackground(hBg);
                 }
                 if (weaBottomTray != null) {
-                    GradientDrawable tBg = new GradientDrawable();
-                    tBg.setColor(0x14FFFFFF);
-                    tBg.setCornerRadius(trayRadius);
-                    tBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x26FFFFFF);
-                    weaBottomTray.setBackground(tBg);
+                    weaBottomTray.setBackground(null);
                 }
                 for (TextView p : new TextView[]{weaPillAqi, weaPillHum, weaPillWind, weaPillRain}) {
                     if (p == null) continue;
@@ -3090,9 +3082,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
                     if (activeWea != null && activeWea.getHeight() > 0) {
                         float desiredTopInMain = computeBigWidgetTop(clockBottomInMain, shelfTopInMain, activeWea.getHeight());
-                        float dy = Math.round(desiredTopInMain - activeWea.getTop());
-                        if (Math.abs(activeWea.getTranslationY() - dy) >= 1f) {
-                            activeWea.setTranslationY(dy);
+                        int desiredTopMargin = Math.max(0, Math.round(desiredTopInMain - clockBottomInMain));
+                        ViewGroup.LayoutParams weaLp = activeWea.getLayoutParams();
+                        if (weaLp instanceof ViewGroup.MarginLayoutParams) {
+                            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) weaLp;
+                            if (Math.abs(mlp.topMargin - desiredTopMargin) >= 1) {
+                                mlp.topMargin = desiredTopMargin;
+                                activeWea.setLayoutParams(mlp);
+                            }
+                        }
+                        if (activeWea.getTranslationY() != 0f) {
+                            activeWea.setTranslationY(0f);
                         }
                     }
 
@@ -4755,8 +4755,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int teamColor, int timeColor, int liveColor, int captionColor, boolean focusable) {
         Typeface outfit = getResources().getFont(R.font.outfit);
         float slotRadius = 11f * density;
-        int cardW = Math.round(161f * density);
-        int gapPx = Math.round(10f * density);
+        int cardW = Math.round(146f * density);
+        int gapPx = Math.round(8f * density);
         int divColor = isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2E00F0FF : 0x2EFFFFFF);
 
         LinearLayout card = new LinearLayout(this);
