@@ -1,9 +1,7 @@
-• Perbaikan boot di beberapa TV yang sebelumnya tidak otomatis masuk launcher
-• Baris atas baru (1 kapsul ikon & Now Playing di tengah)
-• Desain baru Widget Jadwal Bola 2 baris
-• Widget Cuaca, Sholat & Bola lebih ramping dan rapi
-• Mode Screensaver baru (Hitam Pekat & Wallpaper Aktif)
-• Pilihan Dock 6, 7, dan 8 aplikasi, dan pilihan sembunyikan preview baris 2
-• Opsi kunci wallpaper (Ganti Otomatis)
-• Penyeragaman tema & popup pengaturan lebih rapi
-• Perbaikan bug Recent Apps, Screensaver & Frosted Glass
+- Perbaikan boot pada beberapa TV yang sebelumnya tidak otomatis masuk ke launcher.
+- Penyesuaian Tampilan pengaturan atas
+- Penyesuaian Tampilan Widget
+- Mode Screensaver baru: Hitam Pekat dan Wallpaper Aktif.
+- Pilihan Dock 6, 7, dan 8 aplikasi, Opsi menyembunyikan preview baris kedua.
+- Opsi kunci wallpaper (Ganti Otomatis).
+- Perbaikan bug lainnya

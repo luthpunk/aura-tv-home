@@ -2,6 +2,6 @@
   "versionCode": 71,
   "versionName": "3.9.0-id",
   "apkUrl": "https://github.com/luthpunk/aura-tv-home/releases/latest/download/aura-tv-home.apk",
-  "changelog": "\u2022 Perbaikan boot di beberapa TV yang sebelumnya tidak otomatis masuk launcher\n\u2022 Baris atas baru (1 kapsul ikon & Now Playing di tengah)\n\u2022 Desain baru Widget Jadwal Bola 2 baris\n\u2022 Widget Cuaca, Sholat & Bola lebih ramping dan rapi\n\u2022 Mode Screensaver baru (Hitam Pekat & Wallpaper Aktif)\n\u2022 Pilihan Dock 6, 7, dan 8 aplikasi, dan pilihan sembunyikan preview baris 2\n\u2022 Opsi kunci wallpaper (Ganti Otomatis)\n\u2022 Penyeragaman tema & popup pengaturan lebih rapi\n\u2022 Perbaikan bug Recent Apps, Screensaver & Frosted Glass",
+  "changelog": "- Perbaikan boot pada beberapa TV yang sebelumnya tidak otomatis masuk ke launcher.\n- Penyesuaian Tampilan pengaturan atas\n- Penyesuaian Tampilan Widget\n- Mode Screensaver baru: Hitam Pekat dan Wallpaper Aktif.\n- Pilihan Dock 6, 7, dan 8 aplikasi, Opsi menyembunyikan preview baris kedua.\n- Opsi kunci wallpaper (Ganti Otomatis).\n- Perbaikan bug lainnya",
   "releaseDate": "2026-12-07"
 }
