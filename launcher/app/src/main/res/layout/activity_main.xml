@@ -899,11 +899,12 @@
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
-                <!-- Dynamic Now Playing Pill: Centered Capsule (200dp x 42dp) -->
+                <!-- Dynamic Now Playing Pill: Adaptive Centered Capsule (200dp min -> ~300dp max, hugs content) -->
                 <LinearLayout
                     android:id="@+id/nowPlayingCard"
-                    android:layout_width="200dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="42dp"
+                    android:minWidth="200dp"
                     android:layout_gravity="center"
                     android:visibility="gone"
                     android:gravity="center_vertical"
@@ -928,9 +929,9 @@
                     <!-- Track Title & Artist -->
                     <LinearLayout
                         android:id="@+id/cardTrackInfo"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
+                        android:layout_width="wrap_content"
                         android:layout_height="match_parent"
+                        android:minWidth="128dp"
                         android:layout_marginStart="6dp"
                         android:paddingStart="1dp"
                         android:paddingEnd="1dp"
@@ -941,8 +942,9 @@
 
                         <TextView
                             android:id="@+id/cardTitle"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxWidth="230dp"
                             android:text="Judul Lagu"
                             android:textColor="#FFFFFFFF"
                             android:textSize="12sp"
@@ -954,8 +956,9 @@
 
                         <TextView
                             android:id="@+id/cardSubtitle"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxWidth="230dp"
                             android:text="Spotify"
                             android:textColor="#B3FFFFFF"
                             android:textSize="9.5sp"
