@@ -899,10 +899,10 @@
                 android:clipChildren="false"
                 android:clipToPadding="false">
 
-                <!-- Dynamic Now Playing Pill: Fixed Balanced Centered Capsule (260dp x 42dp) -->
+                <!-- Dynamic Now Playing Pill: Balanced Fixed Centered Capsule (224dp x 42dp) -->
                 <LinearLayout
                     android:id="@+id/nowPlayingCard"
-                    android:layout_width="260dp"
+                    android:layout_width="224dp"
                     android:layout_height="42dp"
                     android:layout_gravity="center"
                     android:visibility="gone"
@@ -925,16 +925,16 @@
                         android:focusable="false"
                         android:clickable="false" />
 
-                    <!-- Track Title & Artist (centered so short titles look balanced inside 260dp capsule) -->
+                    <!-- Track Title & Artist -->
                     <LinearLayout
                         android:id="@+id/cardTrackInfo"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="match_parent"
                         android:layout_marginStart="6dp"
-                        android:paddingStart="2dp"
-                        android:paddingEnd="2dp"
-                        android:gravity="center"
+                        android:paddingStart="1dp"
+                        android:paddingEnd="1dp"
+                        android:gravity="center_vertical"
                         android:orientation="vertical"
                         android:focusable="false"
                         android:clickable="false">
@@ -943,7 +943,6 @@
                             android:id="@+id/cardTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_horizontal"
                             android:text="Judul Lagu"
                             android:textColor="#FFFFFFFF"
                             android:textSize="12sp"
@@ -957,7 +956,6 @@
                             android:id="@+id/cardSubtitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_horizontal"
                             android:text="Spotify"
                             android:textColor="#B3FFFFFF"
                             android:textSize="9.5sp"
@@ -1662,7 +1660,7 @@
             <!-- Minimal Football Marquee Pill Widget (Mode Kecil, matching weatherPillMinimal) -->
             <LinearLayout
                 android:id="@+id/footballPillMinimal"
-                android:layout_width="320dp"
+                android:layout_width="300dp"
                 android:layout_height="28dp"
                 android:layout_below="@id/leftBlock"
                 android:layout_alignParentEnd="true"
