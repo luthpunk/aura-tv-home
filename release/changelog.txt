@@ -1,5 +1,9 @@
-• Fitur Recent Apps 3D (tahan Back di beranda, tombol Recents remote, atau menu Info TV)
-• Desain baru Widget Jadwal Bola dengan logo klub & mode sorotan otomatis saat LIVE
-• Pencarian 30+ kompetisi & klub dunia hingga Liga 1 dan Liga 2 Indonesia
-• Warna adaptif Widget Bola & Jadwal Sholat menyesuaikan 4 tema aktif
-• Perbaikan tombol Pengaturan (Gear) remote TV, input HDMI/PlayStation, & tampilan laci aplikasi
+• Perbaikan boot di beberapa TV yang sebelumnya tidak otomatis masuk launcher
+• Baris atas baru (1 kapsul ikon & Now Playing di tengah)
+• Desain baru Widget Jadwal Bola 2 baris
+• Widget Cuaca, Sholat & Bola lebih ramping dan rapi
+• Mode Screensaver baru (Hitam Pekat & Wallpaper Aktif)
+• Pilihan Dock 6, 7, dan 8 aplikasi, dan pilihan sembunyikan preview baris 2
+• Opsi kunci wallpaper (Ganti Otomatis)
+• Penyeragaman tema & popup pengaturan lebih rapi
+• Perbaikan bug Recent Apps, Screensaver & Frosted Glass
