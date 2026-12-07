@@ -3069,7 +3069,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     } else {
                         alignButton.set(0, 0, prayerCardView.getWidth(), prayerCardView.getHeight());
                         root.offsetDescendantRectToMyCoords(prayerCardView, alignButton);
-                        pShift = lastCardRight - alignButton.right;
+                        pShift = dockTrayRight - alignButton.right;
                     }
                     if (Math.abs(prayerCardView.getTranslationX() - pShift) >= 1f) {
                         prayerCardView.setTranslationX(pShift);

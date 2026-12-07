@@ -195,72 +195,64 @@
             android:includeFontPadding="false" />
     </LinearLayout>
 
-    <!-- Ambient Photo Frame Layer (Wallpaper Aktif mode: Left = Clock & Date, Right = Now Playing) -->
+    <!-- Ambient Photo Frame Layer (Wallpaper Aktif mode: Top-Left = Clock, Date & Now Playing) -->
     <FrameLayout
         android:id="@+id/nightstandAmbientLayer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">
 
-        <!-- Single Top Row: horizontally aligned center-vertical so Left & Right are perfectly level -->
+        <!-- Top-Left Stack: Clock, Date, and Now Playing capsule underneath -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:layout_gravity="top|start"
+            android:orientation="vertical"
             android:paddingStart="48dp"
             android:paddingEnd="48dp"
             android:paddingTop="34dp">
 
-            <!-- Top-Left: Compact Clock & Date -->
-            <LinearLayout
-                android:layout_width="0dp"
+            <TextClock
+                android:id="@+id/nightstandAmbientClock"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:fontFamily="@font/outfit"
+                android:fontVariationSettings="'wght' 500"
+                android:format12Hour="HH:mm"
+                android:format24Hour="HH:mm"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="8"
+                android:textColor="#FFFFFFFF"
+                android:textSize="46sp" />
 
-                <TextClock
-                    android:id="@+id/nightstandAmbientClock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/outfit"
-                    android:fontVariationSettings="'wght' 500"
-                    android:format12Hour="HH:mm"
-                    android:format24Hour="HH:mm"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="-0.02"
-                    android:shadowColor="#B3000000"
-                    android:shadowDx="0"
-                    android:shadowDy="2"
-                    android:shadowRadius="8"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="46sp" />
+            <TextClock
+                android:id="@+id/nightstandAmbientDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/outfit"
+                android:fontVariationSettings="'wght' 500"
+                android:format12Hour="EEEE, d MMMM yyyy"
+                android:format24Hour="EEEE, d MMMM yyyy"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.03"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="6"
+                android:textColor="#E6FFFFFF"
+                android:textSize="13.5sp" />
 
-                <TextClock
-                    android:id="@+id/nightstandAmbientDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFamily="@font/outfit"
-                    android:fontVariationSettings="'wght' 500"
-                    android:format12Hour="EEEE, d MMMM yyyy"
-                    android:format24Hour="EEEE, d MMMM yyyy"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="0.03"
-                    android:shadowColor="#B3000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="6"
-                    android:textColor="#E6FFFFFF"
-                    android:textSize="13.5sp" />
-            </LinearLayout>
-
-            <!-- Top-Right: Compact Now Playing Capsule (shown only while music plays) -->
+            <!-- Compact Now Playing Capsule under Date (shown only while music plays) -->
             <LinearLayout
                 android:id="@+id/nightstandAmbientNowPlaying"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="14dp"
@@ -284,7 +276,7 @@
                     android:fontVariationSettings="'wght' 500"
                     android:includeFontPadding="false"
                     android:letterSpacing="0.02"
-                    android:maxWidth="250dp"
+                    android:maxWidth="280dp"
                     android:shadowColor="#99000000"
                     android:shadowDx="0"
                     android:shadowDy="1"
