@@ -740,6 +740,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (footballMiniScroll != null) {
                 footballMiniScroll.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);
                 footballMiniScroll.setClipToOutline(true);
+                footballMiniScroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+                    if (scrollX == oldScrollX || footballMiniRow == null) return;
+                    if (ThemeManager.isDarkGlow(MainActivity.this) || ThemeManager.isNeumorphism(MainActivity.this)) return;
+                    int viewW = v.getWidth();
+                    for (int i = 0; i < footballMiniRow.getChildCount(); i++) {
+                        View child = footballMiniRow.getChildAt(i);
+                        if (child.getRight() >= scrollX && child.getLeft() <= scrollX + viewW) {
+                            child.invalidate();
+                        }
+                    }
+                });
             }
             footballMiniRow = findViewById(R.id.footballMiniRow);
             footballLiveCaption = findViewById(R.id.footballLiveCaption);
