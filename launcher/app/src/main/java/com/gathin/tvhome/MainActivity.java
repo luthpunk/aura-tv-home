@@ -3972,7 +3972,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         boolean isDark = ThemeManager.isDarkGlow(this);
         boolean isNeu = ThemeManager.isNeumorphism(this);
         boolean isNeuDark = ThemeManager.isNeumorphismDark(this);
-        float slotRadius = 11f * density;
+        float rowRadius = 16f * density;
+        float slotRadius = 10f * density;
         int activeIdx = lastPrayerActiveIndex >= 0 ? lastPrayerActiveIndex : PrayerTimes.getWidgetState(this).activeIndex;
 
         int mainTextColor = isNeu ? (isNeuDark ? 0xFFF8FAFC : 0xFF1A202C) : 0xFFFFFFFF;
@@ -3980,47 +3981,66 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int accentColor = widgetYellowColor();
         int cutoutColor = isNeu ? (isNeuDark ? 0xFF1E2430 : 0xFFE2E8F0) : (isDark ? 0xFF0A0C12 : 0xFF343B48);
 
+        // Single unified card background for Row 2 (prayerMiniRow)
+        View prayerMiniRow = findViewById(R.id.prayerMiniRow);
+        if (prayerMiniRow != null) {
+            int rowPad = Math.round(4f * density);
+            if (isDark) {
+                StateListDrawable sld = new StateListDrawable();
+                GradientDrawable focused = new GradientDrawable();
+                focused.setColor(0xFF0B0E17);
+                focused.setCornerRadius(rowRadius);
+                focused.setStroke(Math.max(1, Math.round(1.5f * density)), 0xFF00F0FF);
+                GradientDrawable normal = new GradientDrawable();
+                normal.setColor(0xEE0A0C12);
+                normal.setCornerRadius(rowRadius);
+                normal.setStroke(Math.max(1, Math.round(1.0f * density)), 0x28FFFFFF);
+                sld.addState(new int[]{android.R.attr.state_focused}, focused);
+                sld.addState(new int[]{}, normal);
+                prayerMiniRow.setBackground(sld);
+            } else if (isNeu) {
+                StateListDrawable sld = new StateListDrawable();
+                sld.addState(new int[]{android.R.attr.state_focused},
+                        new NeumorphicDrawable(rowRadius, density, NeumorphicDrawable.MODE_RECESSED, false));
+                sld.addState(new int[]{},
+                        new NeumorphicDrawable(rowRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
+                prayerMiniRow.setBackground(sld);
+            } else {
+                prayerMiniRow.setBackground(createGlassCardStateDrawable(prayerMiniRow, rowRadius, 0.45f));
+            }
+            prayerMiniRow.setPadding(rowPad, rowPad, rowPad, rowPad);
+        }
+
+        // Theme-matched vertical dividers between the 6 prayer slots
+        int divColor = isNeu ? ThemeManager.neu(0x1F000000) : (isDark ? 0x2600F0FF : 0x29FFFFFF);
+        int[] miniDivIds = {R.id.prayerMiniDiv0, R.id.prayerMiniDiv1, R.id.prayerMiniDiv2, R.id.prayerMiniDiv3, R.id.prayerMiniDiv4};
+        for (int divId : miniDivIds) {
+            View d = findViewById(divId);
+            if (d != null) d.setBackgroundColor(divColor);
+        }
+
         int padH = Math.round(2f * density);
-        int padV = Math.round(5f * density);
+        int padV = Math.round(4f * density);
         for (int i = 0; i < 6; i++) {
             boolean isActive = (i == activeIdx);
             View slot = prayerSlots[i];
             if (slot != null) {
                 if (isActive) {
+                    GradientDrawable activeBg = new GradientDrawable();
+                    activeBg.setCornerRadius(slotRadius);
                     if (isNeu) {
-                        GradientDrawable activeBg = new GradientDrawable();
-                        activeBg.setCornerRadius(slotRadius);
                         activeBg.setColor(isNeuDark ? 0x3393C5FD : 0x221E3A8A);
-                        activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), accentColor);
-                        slot.setBackground(activeBg);
+                        activeBg.setStroke(Math.max(1, Math.round(1.2f * density)), accentColor);
                     } else if (isDark) {
-                        GradientDrawable activeBg = new GradientDrawable(
-                                GradientDrawable.Orientation.TL_BR,
-                                new int[]{0x3800F0FF, 0x1800A8CC});
-                        activeBg.setCornerRadius(slotRadius);
-                        activeBg.setStroke(Math.max(1, Math.round(1.4f * density)), 0xFF00F0FF);
-                        slot.setBackground(activeBg);
+                        activeBg.setColor(0x2E00F0FF);
+                        activeBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0xFF00F0FF);
                     } else {
-                        GradientDrawable activeOverlay = new GradientDrawable(
-                                GradientDrawable.Orientation.TL_BR,
-                                new int[]{0x38FFFFFF, 0x1EFFFFFF});
-                        activeOverlay.setCornerRadius(slotRadius);
-                        activeOverlay.setStroke(Math.max(1, Math.round(1.4f * density)), 0xE6FFFFFF);
-                        slot.setBackground(new android.graphics.drawable.LayerDrawable(
-                                new Drawable[]{new GlassDrawable(slot, slotRadius, density, null, 0.6f), activeOverlay}));
-                        Backdrop.watch(slot);
+                        activeBg.setColor(0x2EFFFFFF);
+                        activeBg.setStroke(Math.max(1, Math.round(1.2f * density)), 0xCCFFFFFF);
                     }
-                } else if (isDark) {
-                    GradientDrawable sBg = new GradientDrawable();
-                    sBg.setColor(0xEE0A0C12);
-                    sBg.setCornerRadius(slotRadius);
-                    sBg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x28FFFFFF);
-                    slot.setBackground(sBg);
-                } else if (isNeu) {
-                    slot.setBackground(new NeumorphicDrawable(slotRadius, density, NeumorphicDrawable.MODE_EXTRUDED, true));
+                    slot.setBackground(activeBg);
                 } else {
-                    slot.setBackground(new GlassDrawable(slot, slotRadius, density, null, 0.6f));
-                    Backdrop.watch(slot);
+                    slot.setBackground(null);
                 }
                 // Preserve exact slot padding so stroke/drawable changes never deform any slot.
                 slot.setPadding(padH, padV, padH, padV);
