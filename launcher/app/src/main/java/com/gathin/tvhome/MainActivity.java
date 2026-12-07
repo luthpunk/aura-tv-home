@@ -1056,6 +1056,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 parkDock();
                 super.onLayoutChildren(recycler, state);
             }
+
+            @Override
+            protected void calculateExtraLayoutSpace(RecyclerView.State state, int[] extraLayoutSpace) {
+                super.calculateExtraLayoutSpace(state, extraLayoutSpace);
+                // Pre-layout one row below the viewport so pressing Down with 2nd-row preview OFF scrolls smoothly
+                extraLayoutSpace[1] = Math.max(extraLayoutSpace[1], Math.round(240f * density));
+            }
         });
         grid.setHasFixedSize(true);
         grid.setItemAnimator(null);
